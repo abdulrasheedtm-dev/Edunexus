@@ -2,9 +2,14 @@ require("dotenv").config();
 const express = require("express");
 const app = express();
 const healthrouter = require("./routes/health.route");
+const authrouter = require("./routes/auth.route");
 const config = require("./config/config");
 const connectDB = require("./config/databaseConfig");
+const errorhandler = require("./errors/errorhandler");
+app.use(express.json());
 app.use("/api/v1", healthrouter);
+app.use("/api/v1/auth", authrouter);
+app.use(errorhandler);
 async function startServer() {
   try {
     await connectDB();
