@@ -5,6 +5,7 @@ const healthrouter = require("./routes/health.route");
 const authrouter = require("./routes/auth.route");
 const config = require("./config/config");
 const connectDB = require("./config/databaseConfig");
+const { redisconnect } = require("./config/redisconfig");
 const errorhandler = require("./errors/errorhandler");
 app.use(express.json());
 app.use("/api/v1", healthrouter);
@@ -13,6 +14,7 @@ app.use(errorhandler);
 async function startServer() {
   try {
     await connectDB();
+    await redisconnect();
     app.listen(config.PORT, () => {
       console.log("EduNexus Backend is running");
     });
