@@ -3,6 +3,8 @@ const config = require("../config/config");
 const InvalidAuthenticationError = require("../errors/invalidcredentials");
 const UnauthorizedError = require("../errors/unauthorizederror");
 const crypto = require("node:crypto");
+const { redisclient } = require("../config/redisconfig");
+const ServiceUnavailableError = require("../errors/serviceerror");
 exports.generateaccesstoken = (data) => {
   if (!data) {
     throw new InvalidAuthenticationError("Invalid Authentication.");
@@ -60,4 +62,26 @@ exports.generaterefreshtoken = (data) => {
 exports.generatesessionid = () => {
   const generatedid = crypto.randomBytes(16).toString("hex");
   return generatedid;
+};
+exports.createsession = async (data) => {
+  const redissessionId = "session:" + data.sessionId;
+  const now = Date.now().toString();
+  const expire = 8 * 24 * 60 * 60;
+  try {
+    await redisclient
+      .multi()
+      .hSet(redissessionId, {
+        userId: data.userId,
+        authVersion: data.authVersion,
+        createdAt: now,
+        lastActivityAt: now,
+        sessionState: "active",
+        refreshTokenHash: data.refreshTokenHash,
+      })
+      .expire(redissessionId, expire)
+      .exec();
+  } catch (error) {
+    throw new ServiceUnavailableError();
+  }
+  return data.sessionId;
 };
