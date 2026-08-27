@@ -5,6 +5,7 @@ const UnauthorizedError = require("../errors/unauthorizederror");
 const crypto = require("node:crypto");
 const { redisclient } = require("../config/redisconfig");
 const ServiceUnavailableError = require("../errors/serviceerror");
+const sessiondb = require("../models/session.model");
 exports.generateaccesstoken = (data) => {
   if (!data) {
     throw new InvalidAuthenticationError("Invalid Authentication.");
@@ -84,4 +85,54 @@ exports.createsession = async (data) => {
     throw new ServiceUnavailableError();
   }
   return data.sessionId;
+};
+exports.getsession = async (sessionid) => {
+  if (!sessionid) {
+    throw new UnauthorizedError();
+  }
+  const redissessionid = "session:" + sessionid;
+  let redisdata = null;
+  try {
+    redisdata = await redisclient.hGetAll(redissessionid);
+  } catch {
+    throw new ServiceUnavailableError();
+  }
+  if (Object.keys(redisdata).length === 0) {
+    //dont know what to do ＞﹏＜
+  }
+  return redisdata;
+};
+exports.createsessiondb = async (data) => {
+  if (!data) {
+    throw new UnauthorizedError();
+  }
+  let sessiondata;
+  let saveddata;
+  try {
+    sessiondata = new sessiondb({
+      sessionId: data.sessionId,
+      userId: data.userId,
+      authVersion: data.authVersion,
+      device: data.device,
+      sessionState: "active",
+      currentRefreshTokenHash: data.refreshTokenHash,
+    });
+    saveddata = await sessiondata.save();
+  } catch (error) {
+    if (error.name === "ValidationError") {
+      throw error;
+    }
+    throw new ServiceUnavailableError();
+  }
+  return saveddata;
+};
+exports.hashrefreshtoken = (refreshtoken) => {
+  if (!refreshtoken) {
+    throw new UnauthorizedError();
+  }
+  const hashedrefreshtoken = crypto
+    .createHash("sha256")
+    .update(refreshtoken, "utf-8")
+    .digest("hex");
+  return hashedrefreshtoken;
 };
