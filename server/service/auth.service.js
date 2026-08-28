@@ -6,13 +6,14 @@ const crypto = require("node:crypto");
 const { redisclient } = require("../config/redisconfig");
 const ServiceUnavailableError = require("../errors/serviceerror");
 const sessiondb = require("../models/session.model");
+const SessionRollbackError = require("../errors/sessionrollbackerror");
 exports.generateaccesstoken = (data) => {
   if (!data) {
     throw new InvalidAuthenticationError("Invalid Authentication.");
   }
   const token = jwt.sign(
     {
-      userId: data.userID,
+      userId: data.userId,
       institutionId: data.institutionId,
       authVersion: data.authVersion,
       sessionId: data.sessionId,
@@ -50,7 +51,7 @@ exports.generaterefreshtoken = (data) => {
   }
   const refershtoken = jwt.sign(
     {
-      userId: data.userID,
+      userId: data.userId,
       authVersion: data.authVersion,
       sessionId: data.sessionId,
       type: "refresh",
@@ -68,8 +69,9 @@ exports.createsession = async (data) => {
   const redissessionId = "session:" + data.sessionId;
   const now = Date.now().toString();
   const expire = 8 * 24 * 60 * 60;
+  let session = null;
   try {
-    await redisclient
+    session = await redisclient
       .multi()
       .hSet(redissessionId, {
         userId: data.userId,
@@ -77,11 +79,18 @@ exports.createsession = async (data) => {
         createdAt: now,
         lastActivityAt: now,
         sessionState: "active",
-        refreshTokenHash: data.refreshTokenHash,
+        currentRefreshTokenHash: data.refreshTokenHash,
       })
       .expire(redissessionId, expire)
       .exec();
   } catch (error) {
+    throw new ServiceUnavailableError();
+  }
+  if (!session) {
+    throw new ServiceUnavailableError();
+  }
+  const [hsetresult, expireresult] = session;
+  if (hsetresult[0] || expireresult[0] || expireresult[1] === 0) {
     throw new ServiceUnavailableError();
   }
   return data.sessionId;
@@ -135,4 +144,45 @@ exports.hashrefreshtoken = (refreshtoken) => {
     .update(refreshtoken, "utf-8")
     .digest("hex");
   return hashedrefreshtoken;
+};
+exports.sessiondeletionfromdb = async (sessionId) => {
+  let deleted = null;
+  try {
+    deleted = await sessiondb.deleteOne({ sessionId: sessionId });
+  } catch (error) {
+    throw new ServiceUnavailableError();
+  }
+  if (deleted.deletedCount === 0) {
+    throw new SessionRollbackError();
+  }
+};
+exports.deletesessionfromredis = async (sessionid) => {
+  let redisdeleted;
+  try {
+    redisdeleted = await redisclient.del("session:" + sessionid);
+  } catch (rediserror) {
+    throw new ServiceUnavailableError();
+  }
+  if (redisdeleted === 0) {
+    throw new SessionRollbackError();
+  }
+};
+exports.orchestrationfunction = async (sessionData, data) => {
+  const sessionId = sessionData.sessionId;
+  let accessToken;
+  await exports.createsessiondb(sessionData);
+  try {
+    await exports.createsession(sessionData);
+  } catch (rediserror) {
+    await exports.sessiondeletionfromdb(sessionId);
+    throw rediserror;
+  }
+  try {
+    accessToken = exports.generateaccesstoken(data);
+  } catch (accesstokenerror) {
+    await exports.deletesessionfromredis(sessionId);
+    await exports.sessiondeletionfromdb(sessionId);
+    throw accesstokenerror;
+  }
+  return accessToken;
 };

@@ -1,8 +1,11 @@
 const User = require("../models/user.model");
 const InvalidCredentialError = require("../errors/invalidcredentials");
+const InvalidRequestError = require("../errors/invalidrequest");
 const bcrypt = require("bcrypt");
 const deviceInfo = require("../util/deviceinformation.util");
 const authservice = require("../service/auth.service");
+const ServiceUnavailableError = require("../errors/serviceerror");
+const config = require("../config/config");
 exports.login = async (req, res, next) => {
   let user = null;
   let sessionId = null;
@@ -15,18 +18,32 @@ exports.login = async (req, res, next) => {
     "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$",
   );
   const device = deviceInfo.deviceInformation(req);
-  if (emailregex.test(identifier)) {
-    user = await User.findOne({ email: identifier });
-  } else {
-    user = await User.findOne({ institutionalId: identifier });
+  const institutionIdregex = new RegExp("^INS-[A-Z0-9]{8}$");
+  try {
+    if (emailregex.test(identifier)) {
+      const email = identifier.toLowerCase();
+      user = await User.findOne({ email: email });
+    } else if (institutionIdregex.test(identifier)) {
+      user = await User.findOne({ institutionId: identifier });
+    } else {
+      return next(new InvalidRequestError());
+    }
+  } catch (dberror) {
+    return next(new ServiceUnavailableError());
   }
+
   if (!user) {
     return next(new InvalidCredentialError());
   }
   if (user.status === "inactive") {
     return next(new InvalidCredentialError());
   }
-  const match = await bcrypt.compare(password, user.passwordHash);
+  let match = null;
+  try {
+    match = await bcrypt.compare(password, user.passwordHash);
+  } catch (Bcrypterror) {
+    throw new ServiceUnavailableError();
+  }
   if (!match) {
     return next(new InvalidCredentialError());
   }
@@ -38,6 +55,7 @@ exports.login = async (req, res, next) => {
     userId: user._id,
     authVersion: user.authVersion,
     sessionId: sessionId,
+    institutionId: user.institutionId,
   };
   refreshToken = authservice.generaterefreshtoken(data);
   refreshTokenHash = authservice.hashrefreshtoken(refreshToken);
@@ -48,4 +66,20 @@ exports.login = async (req, res, next) => {
     device: device,
     refreshTokenHash: refreshTokenHash,
   };
+  const accessToken = await authservice.orchestrationfunction(
+    sessionData,
+    data,
+  );
+  res.cookie("refreshToken", refreshToken, {
+    httpOnly: true,
+    secure: false, // Set to true if using HTTPS in production
+    sameSite: "lax",
+    maxAge: config.COOKIE_REFRESH_TTL,
+  });
+  res.status(200).json({
+    accessToken: accessToken,
+    user: {
+      userId: user._id,
+    },
+  });
 };

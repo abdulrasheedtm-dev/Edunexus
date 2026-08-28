@@ -3,7 +3,6 @@ const InvalidRequestError = require("../errors/invalidrequest");
 const passwordvalidator = [
   body("password")
     .isString()
-    .trim()
     .notEmpty()
     .withMessage("Password can not be empty"),
   (req, res, next) => {

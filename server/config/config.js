@@ -27,6 +27,11 @@ if (!process.env.JWT_REFRESH_TTL) {
 if (!process.env.REDIS_URL) {
   throw new Error("REDIS_URL has not been defined in environmental variable");
 }
+if (!process.env.COOKIE_REFRESH_TTL) {
+  throw new Error(
+    "COOKIE_REFERSH_TTL has not been defined in environmental variable",
+  );
+}
 const config = {
   PORT: process.env.PORT,
   MONGODB_URI: process.env.MONGODB_URI,
@@ -35,5 +40,6 @@ const config = {
   JWT_REFRESH_KEY: process.env.JWT_REFRESH_KEY,
   JWT_REFRESH_TTL: process.env.JWT_REFRESH_TTL,
   REDIS_URL: process.env.REDIS_URL,
+  COOKIE_REFRESH_TTL: process.env.COOKIE_REFRESH_TTL,
 };
 module.exports = config;
