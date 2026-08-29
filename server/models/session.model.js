@@ -29,7 +29,7 @@ const sessionschema = new mongoose.Schema(
     sessionState: {
       type: String,
       required: [true, "sessionState is required"],
-      enum: ["active", "revoked"],
+      enum: ["active", "revoked", "password_change_required"],
     },
     currentRefreshTokenHash: {
       type: String,

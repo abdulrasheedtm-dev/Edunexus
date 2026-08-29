@@ -32,6 +32,16 @@ if (!process.env.COOKIE_REFRESH_TTL) {
     "COOKIE_REFERSH_TTL has not been defined in environmental variable",
   );
 }
+if (!process.env.JWT_PASSWORD_CHANGE_ACCESS_KEY) {
+  throw new Error(
+    "JWT_PASSWORD_CHANGE_ACCESS_KEY has not been defined in environmental variable",
+  );
+}
+if (!process.env.JWT_PASSWORD_CHANGE_ACCESS_TTL) {
+  throw new Error(
+    "JWT_PASSWORD_CHANGE_ACCESS_TTL has not been defined in environmental variable",
+  );
+}
 const config = {
   PORT: process.env.PORT,
   MONGODB_URI: process.env.MONGODB_URI,
@@ -41,5 +51,7 @@ const config = {
   JWT_REFRESH_TTL: process.env.JWT_REFRESH_TTL,
   REDIS_URL: process.env.REDIS_URL,
   COOKIE_REFRESH_TTL: process.env.COOKIE_REFRESH_TTL,
+  JWT_PASSWORD_CHANGE_ACCESS_KEY: process.env.JWT_PASSWORD_CHANGE_ACCESS_KEY,
+  JWT_PASSWORD_CHANGE_ACCESS_TTL: process.env.JWT_PASSWORD_CHANGE_ACCESS_TTL,
 };
 module.exports = config;

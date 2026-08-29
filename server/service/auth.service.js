@@ -78,7 +78,7 @@ exports.createsession = async (data) => {
         authVersion: data.authVersion,
         createdAt: now,
         lastActivityAt: now,
-        sessionState: "active",
+        sessionState: data.sessionState,
         currentRefreshTokenHash: data.refreshTokenHash,
       })
       .expire(redissessionId, expire)
@@ -123,7 +123,7 @@ exports.createsessiondb = async (data) => {
       userId: data.userId,
       authVersion: data.authVersion,
       device: data.device,
-      sessionState: "active",
+      sessionState: data.sessionState,
       currentRefreshTokenHash: data.refreshTokenHash,
     });
     saveddata = await sessiondata.save();
@@ -185,4 +185,45 @@ exports.orchestrationfunction = async (sessionData, data) => {
     throw accesstokenerror;
   }
   return accessToken;
+};
+exports.generatepasswordchangetoken = (data) => {
+  if (!data) {
+    throw new InvalidAuthenticationError();
+  }
+  const passwordchangeaccesstoken = jwt.sign(
+    {
+      userId: data.userId,
+      sessionId: data.sessionId,
+      type: "password_change",
+    },
+    config.JWT_PASSWORD_CHANGE_ACCESS_KEY,
+    {
+      expiresIn: config.JWT_PASSWORD_CHANGE_ACCESS_TTL,
+    },
+  );
+  return passwordchangeaccesstoken;
+};
+exports.verifypasswordchangetoken = (passwordchangeaccesstoken) => {
+  let verifiedpasswordchangetoken;
+  if (!passwordchangeaccesstoken) {
+    throw new UnauthorizedError();
+  }
+  try {
+    verifiedpasswordchangetoken = jwt.verify(
+      passwordchangeaccesstoken,
+      config.JWT_PASSWORD_CHANGE_ACCESS_KEY,
+    );
+  } catch (verificationerror) {
+    if (verificationerror.name === "TokenExpiredError") {
+      throw new UnauthorizedError();
+    }
+    if (verificationerror.name === "JsonWebTokenError") {
+      throw new UnauthorizedError();
+    }
+    throw verificationerror;
+  }
+  if (verifiedpasswordchangetoken.type !== "password_change") {
+    throw new UnauthorizedError();
+  }
+  return verifiedpasswordchangetoken;
 };

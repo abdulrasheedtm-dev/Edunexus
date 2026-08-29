@@ -13,6 +13,7 @@ exports.login = async (req, res, next) => {
   let refreshToken = null;
   let refreshTokenHash = null;
   let sessionData = null;
+  let sessionState = "active";
   const { identifier, password } = req.body;
   const emailregex = new RegExp(
     "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$",
@@ -31,7 +32,6 @@ exports.login = async (req, res, next) => {
   } catch (dberror) {
     return next(new ServiceUnavailableError());
   }
-
   if (!user) {
     return next(new InvalidCredentialError());
   }
@@ -49,6 +49,7 @@ exports.login = async (req, res, next) => {
   }
   if (user.mustChangePassword) {
     // TODO: Implement the mandatory password-change flow before creating an authenticated session.
+    sessionState = "password_change_required";
   }
   sessionId = authservice.generatesessionid();
   data = {
@@ -64,6 +65,7 @@ exports.login = async (req, res, next) => {
     userId: user._id,
     authVersion: user.authVersion,
     device: device,
+    sessionState: sessionState,
     refreshTokenHash: refreshTokenHash,
   };
   const accessToken = await authservice.orchestrationfunction(
