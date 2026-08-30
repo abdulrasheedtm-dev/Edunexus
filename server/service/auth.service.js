@@ -66,6 +66,9 @@ exports.generatesessionid = () => {
   return generatedid;
 };
 exports.createsession = async (data) => {
+  if (!data) {
+    throw new UnauthorizedError();
+  }
   const redissessionId = "session:" + data.sessionId;
   const now = Date.now().toString();
   const expire = 8 * 24 * 60 * 60;
@@ -226,4 +229,36 @@ exports.verifypasswordchangetoken = (passwordchangeaccesstoken) => {
     throw new UnauthorizedError();
   }
   return verifiedpasswordchangetoken;
+};
+exports.createpasswordchangesession = async (data) => {
+  if (!data) {
+    throw new UnauthorizedError();
+  }
+  const passwordchangesessionid = "session:" + data.sessionId;
+  const expire = 30 * 60;
+  const now = Date.now().toString();
+  let passwordchangesession;
+  try {
+    passwordchangesession = await redisclient
+      .multi()
+      .hSet(passwordchangesessionid, {
+        userId: data.userId,
+        authVersion: data.authVersion,
+        sessionState: data.sessionState,
+        lastActivityAt: now,
+        createdAt: now,
+      })
+      .expire(passwordchangesessionid, expire)
+      .exec();
+  } catch (passwordchangesessionerror) {
+    throw new ServiceUnavailableError();
+  }
+  if (!passwordchangesession) {
+    throw new ServiceUnavailableError();
+  }
+  const [hsetresult, expireresult] = passwordchangesession;
+  if (hsetresult[0] || expireresult[0] || expireresult[1] === 0) {
+    throw new ServiceUnavailableError();
+  }
+  return data.sessionId;
 };
