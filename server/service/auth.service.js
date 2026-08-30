@@ -7,6 +7,7 @@ const { redisclient } = require("../config/redisconfig");
 const ServiceUnavailableError = require("../errors/serviceerror");
 const sessiondb = require("../models/session.model");
 const SessionRollbackError = require("../errors/sessionrollbackerror");
+const passwordChangeSessiondb = require("../models/passwordchangesession.model");
 exports.generateaccesstoken = (data) => {
   if (!data) {
     throw new InvalidAuthenticationError("Invalid Authentication.");
@@ -110,7 +111,7 @@ exports.getsession = async (sessionid) => {
     throw new ServiceUnavailableError();
   }
   if (Object.keys(redisdata).length === 0) {
-    //dont know what to do ＞﹏＜
+    throw new UnauthorizedError();
   }
   return redisdata;
 };
@@ -171,6 +172,9 @@ exports.deletesessionfromredis = async (sessionid) => {
   }
 };
 exports.orchestrationfunction = async (sessionData, data) => {
+  if (!sessionData || !data) {
+    throw new UnauthorizedError();
+  }
   const sessionId = sessionData.sessionId;
   let accessToken;
   await exports.createsessiondb(sessionData);
@@ -261,4 +265,83 @@ exports.createpasswordchangesession = async (data) => {
     throw new ServiceUnavailableError();
   }
   return data.sessionId;
+};
+exports.createpasswordchangesessiondb = async (data) => {
+  if (!data) {
+    throw new UnauthorizedError();
+  }
+  let passwordChangedata;
+  let savedpasswordChangedata;
+  try {
+    passwordChangedata = new passwordChangeSessiondb({
+      sessionId: data.sessionId,
+      userId: data.userId,
+      authVersion: data.authVersion,
+      device: data.device,
+      sessionState: data.sessionState,
+    });
+    savedpasswordChangedata = await passwordChangedata.save();
+  } catch (passwordChangedberror) {
+    if (passwordChangedberror.name === "ValidationError") {
+      throw passwordChangedberror;
+    }
+    throw new ServiceUnavailableError();
+  }
+  return savedpasswordChangedata;
+};
+exports.getpasswordchangesession = async (sessionId) => {
+  if (!sessionId) {
+    throw new UnauthorizedError();
+  }
+  const passwordChangeSessionId = "session:" + sessionId;
+  let passwordChangeSessionRedisData;
+  try {
+    passwordChangeSessionRedisData = await redisclient.hGetAll(
+      passwordChangeSessionId,
+    );
+  } catch {
+    throw new ServiceUnavailableError();
+  }
+  if (Object.keys(passwordChangeSessionRedisData).length === 0) {
+    throw new UnauthorizedError();
+  }
+  return passwordChangeSessionRedisData;
+};
+exports.deletepasswordchangesessionfromdb = async (sessionId) => {
+  if (!sessionId) {
+    throw new UnauthorizedError();
+  }
+  let deletedPasswordChangeSessiondata = null;
+  try {
+    deletedPasswordChangeSessiondata = await passwordChangeSessiondb.deleteOne({
+      sessionId: sessionId,
+    });
+  } catch {
+    throw new ServiceUnavailableError();
+  }
+  if (deletedPasswordChangeSessiondata.deletedCount === 0) {
+    throw new SessionRollbackError();
+  }
+};
+exports.orchestratepasswordchangesession = async (sessionData, data) => {
+  if (!sessionData || !data) {
+    throw new UnauthorizedError();
+  }
+  let sessionId = sessionData.sessionId;
+  let passwordChangeToken;
+  await exports.createpasswordchangesessiondb(sessionData);
+  try {
+    await exports.createpasswordchangesession(sessionData);
+  } catch (redisError) {
+    await exports.deletepasswordchangesessionfromdb(sessionId);
+    throw redisError;
+  }
+  try {
+    passwordChangeToken = exports.generatepasswordchangetoken(data);
+  } catch (tokenError) {
+    await exports.deletesessionfromredis(sessionId);
+    await exports.deletepasswordchangesessionfromdb(sessionId);
+    throw tokenError;
+  }
+  return passwordChangeToken;
 };
