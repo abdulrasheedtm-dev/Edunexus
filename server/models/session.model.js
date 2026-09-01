@@ -15,6 +15,7 @@ const sessionschema = new mongoose.Schema(
     authVersion: {
       type: Number,
       required: [true, "authVersion is required"],
+      default: 1,
     },
     lastActivityAt: {
       type: Date,

@@ -15,6 +15,7 @@ const passwordChangeSchema = new mongoose.Schema(
     authVersion: {
       type: Number,
       required: [true, "authVersion is required"],
+      default: 1,
     },
     device: {
       os: { type: String, required: [true, "os is required"] },
@@ -24,7 +25,7 @@ const passwordChangeSchema = new mongoose.Schema(
     sessionState: {
       type: String,
       required: [true, "sessionState is required"],
-      enum: ["password_change_required"],
+      enum: ["password_change_required", "completed"],
       default: "password_change_required",
     },
     lastActivityAt: {
