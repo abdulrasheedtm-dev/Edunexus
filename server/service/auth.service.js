@@ -27,6 +27,8 @@ exports.generateaccesstoken = (data) => {
 };
 exports.verifytoken = (token) => {
   let verifiedtoken;
+  const userIdRegex = /^[a-fA-F0-9]{24}$/;
+  const sessionIdRegex = /^[a-f0-9]{32}$/i;
   if (!token) {
     throw new UnauthorizedError();
   }
@@ -40,6 +42,25 @@ exports.verifytoken = (token) => {
       throw new UnauthorizedError();
     }
     throw error;
+  }
+  if (
+    typeof verifiedtoken.userId !== "string" ||
+    !userIdRegex.test(verifiedtoken.userId)
+  ) {
+    throw new UnauthorizedError();
+  }
+  if (
+    typeof verifiedtoken.sessionId !== "string" ||
+    !sessionIdRegex.test(verifiedtoken.sessionId)
+  ) {
+    throw new UnauthorizedError();
+  }
+  if (
+    typeof verifiedtoken.authVersion !== "number" ||
+    verifiedtoken.authVersion <= 0 ||
+    !Number.isInteger(verifiedtoken.authVersion)
+  ) {
+    throw new UnauthorizedError();
   }
   if (verifiedtoken.type !== "access") {
     throw new UnauthorizedError();

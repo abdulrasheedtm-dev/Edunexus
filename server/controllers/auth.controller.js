@@ -18,11 +18,9 @@ exports.login = async (req, res, next) => {
   let sessionState = "active";
   let passwordChangeToken = null;
   const { identifier, password } = req.body;
-  const emailregex = new RegExp(
-    "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$",
-  );
+  const emailregex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
   const device = deviceInfo.deviceInformation(req);
-  const institutionIdregex = new RegExp("^INS-[A-Z0-9]{8}$");
+  const institutionIdregex = /^INS-[A-Z0-9]{8}$/;
   try {
     if (emailregex.test(identifier)) {
       const email = identifier.toLowerCase();
