@@ -1,0 +1,152 @@
+const User = require("../models/user.model");
+const rolePolicy = require("../auth/rolePolicy.auth");
+const InvalidRequestError = require("../errors/invalidrequestpayload");
+const InternalServerError = require("../errors/internalservererror");
+const UnauthorizedError = require("../errors/unauthorizederror");
+const ServiceUnavailableError = require("../errors/serviceerror");
+exports.repopulateredisSession = async (data) => {
+  if (!data) {
+    throw new UnauthorizedError();
+  }
+  const redissessionId = "session:" + data.sessionId;
+  const expire = 8 * 24 * 60 * 60;
+  let repopulatedSession;
+  try {
+    repopulatedSession = await redisclient
+      .multi()
+      .hSet(redissessionId, {
+        userId: data.userId,
+        authVersion: data.authVersion,
+        sessionState: data.sessionState,
+        createdAt: data.createdAt,
+        lastActivityAt: data.lastActivityAt,
+        currentRefreshTokenHash: data.currentRefreshTokenHash,
+      })
+      .expire(redissessionId, expire)
+      .exec();
+  } catch {
+    throw new ServiceUnavailableError();
+  }
+  if (!repopulatedSession) {
+    throw new ServiceUnavailableError();
+  }
+  const [hsetresult, expireresult] = repopulatedSession;
+  if (hsetresult[0] || expireresult[0] || expireresult[1] === 0) {
+    throw new ServiceUnavailableError();
+  }
+  return data.sessionId;
+};
+
+exports.getAuthenticatedSession = async (verifiedTokenData) => {
+  if (!verifiedTokenData) {
+    throw new UnauthorizedError();
+  }
+  let redisSession;
+  let dbSession;
+  let redisSessionData;
+  try {
+    redisSession = await exports.getsession(verifiedTokenData.sessionId);
+  } catch (error) {
+    if (error.name === "UnauthorizedError") {
+      try {
+        dbSession = await sessiondb.findOne({
+          sessionId: verifiedTokenData.sessionId,
+        });
+      } catch {
+        throw new ServiceUnavailableError();
+      }
+      if (!dbSession) {
+        throw new UnauthorizedError();
+      }
+      if (
+        dbSession.userId.toString() !== verifiedTokenData.userId ||
+        dbSession.sessionId !== verifiedTokenData.sessionId ||
+        dbSession.authVersion !== Number(verifiedTokenData.authVersion) ||
+        dbSession.sessionState !== "active"
+      ) {
+        throw new UnauthorizedError();
+      }
+      redisSessionData = {
+        sessionId: dbSession.sessionId,
+        userId: dbSession.userId,
+        authVersion: dbSession.authVersion,
+        createdAt: dbSession.createdAt,
+        lastActivityAt: dbSession.lastActivityAt,
+        sessionState: dbSession.sessionState,
+        currentRefreshTokenHash: dbSession.currentRefreshTokenHash,
+      };
+      await exports.repopulateredisSession(redisSessionData);
+      return dbSession;
+    }
+    if (error.name === "ServiceUnavailableError") {
+      throw new ServiceUnavailableError();
+    }
+    throw error;
+  }
+  if (
+    redisSession.userId !== verifiedTokenData.userId ||
+    redisSession.sessionId !== verifiedTokenData.sessionId ||
+    redisSession.authVersion !== verifiedTokenData.authVersion ||
+    redisSession.sessionState !== "active"
+  ) {
+    throw new UnauthorizedError();
+  }
+  return redisSession;
+};
+exports.getTrusteduserContext = async (userId) => {
+  if (!userId) {
+    throw new UnauthorizedError();
+  }
+  let userContextData;
+  const institutionIdregex = /^INS-[A-Z0-9]{8}$/;
+  const allowedRoles = [
+    "owner",
+    "principal",
+    "admin",
+    "accountant",
+    "fee_collector",
+    "hod",
+    "teacher",
+    "librarian",
+    "maintenance",
+    "student",
+  ];
+  try {
+    userContextData = await User.findById(userId);
+  } catch {
+    throw new ServiceUnavailableError();
+  }
+  if (!userContextData) {
+    throw new UnauthorizedError();
+  }
+  if (
+    typeof userContextData.institutionId !== "string" ||
+    !institutionIdregex.test(userContextData.institutionId)
+  ) {
+    throw new UnauthorizedError();
+  }
+  if (!allowedRoles.includes(userContextData.role)) {
+    throw new UnauthorizedError();
+  }
+  if (userContextData.status !== "active") {
+    throw new UnauthorizedError();
+  }
+  const userContext = {
+    userId: userContextData._id,
+    institutionId: userContextData.institutionId,
+    role: userContextData.role,
+  };
+  return userContext;
+};
+exports.evaluatePermission = (role, permission) => {
+  if (!role || !permission) {
+    throw new InvalidRequestError();
+  }
+  if (!rolePolicy[role]) {
+    throw new InternalServerError();
+  }
+  if (!rolePolicy[role].includes(permission)) {
+    return false;
+  }
+  return true;
+};

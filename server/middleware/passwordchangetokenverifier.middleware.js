@@ -15,3 +15,4 @@ const passwordChangeTokenVerification = (req, res, next) => {
   req.verifiedPasswordChangeToken = passwordChangeVerifiedToken;
   next();
 };
+module.exports = passwordChangeTokenVerification;

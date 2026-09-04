@@ -20,13 +20,13 @@ exports.login = async (req, res, next) => {
   const { identifier, password } = req.body;
   const emailregex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
   const device = deviceInfo.deviceInformation(req);
-  const institutionIdregex = /^INS-[A-Z0-9]{8}$/;
+  const institutionalIdregex = /^USR-[A-Z0-9]{8}$/;
   try {
     if (emailregex.test(identifier)) {
       const email = identifier.toLowerCase();
       user = await User.findOne({ email: email });
-    } else if (institutionIdregex.test(identifier)) {
-      user = await User.findOne({ institutionId: identifier });
+    } else if (institutionalIdregex.test(identifier)) {
+      user = await User.findOne({ institutionalId: identifier });
     } else {
       return next(new InvalidRequestError());
     }

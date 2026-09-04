@@ -53,21 +53,15 @@ test("Authorization Pipeline Error Tests", async (t) => {
     sessionId: "4a6f8c2e1b3d4f5a6b7c8d9e0f1a2b3c",
     type: "access",
   };
-
   await t.test("Should pass with a completely valid token", () => {
     const token = jwt.sign(validPayload, "Use custom secretkey for testing");
-
-    // Should NOT throw an error
     assert.doesNotThrow(() => {
       exports.verifytoken(token);
     });
   });
-
   await t.test("Should throw 401 on a tampered signature", () => {
     const token = jwt.sign(validPayload, "Use custom secretkey for testing");
     const tamperedToken = token + "maliciousExtraData";
-
-    // Assert that the function throws your custom error
     assert.throws(
       () => {
         exports.verifytoken(tamperedToken);
@@ -78,11 +72,9 @@ test("Authorization Pipeline Error Tests", async (t) => {
       },
     );
   });
-
   await t.test("Should throw on an invalid authVersion (decimal 1.5)", () => {
     const invalidPayload = { ...validPayload, authVersion: 1.5 };
     const token = jwt.sign(invalidPayload, "Use custom secretkey for testing");
-
     assert.throws(
       () => {
         exports.verifytoken(token);
@@ -93,11 +85,9 @@ test("Authorization Pipeline Error Tests", async (t) => {
       },
     );
   });
-
   await t.test("Should throw on a malformed Session ID", () => {
     const invalidPayload = { ...validPayload, sessionId: "too-short" };
     const token = jwt.sign(invalidPayload, "Use custom secretkey for testing");
-
     assert.throws(
       () => {
         exports.verifytoken(token);
@@ -108,11 +98,9 @@ test("Authorization Pipeline Error Tests", async (t) => {
       },
     );
   });
-
   await t.test("Should throw on a malformed User ID", () => {
     const invalidPayload = { ...validPayload, userId: "not-a-hex-id" };
     const token = jwt.sign(invalidPayload, "Use custom secretkey for testing");
-
     assert.throws(
       () => {
         exports.verifytoken(token);

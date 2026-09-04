@@ -18,3 +18,4 @@ const passwordChangeSessionValidator = async (req, res, next) => {
   req.verifiedSession = retrievedSession;
   next();
 };
+module.exports = passwordChangeSessionValidator;
