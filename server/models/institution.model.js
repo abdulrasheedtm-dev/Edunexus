@@ -13,7 +13,6 @@ const institutionSchema = new mongoose.Schema(
     email: {
       type: String,
       required: [true, "Institution email is required"],
-      unique: [true, "Institution email must be unique"],
     },
     phone: {
       type: String,

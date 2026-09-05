@@ -1,13 +1,14 @@
 const mongoose = require("mongoose");
+require("../models/institution.model");
 const userSchema = new mongoose.Schema(
   {
     institutionalId: {
       type: String,
       required: [true, "institutionalId is required"],
-      unique: [true, "institutionalId must be unique"],
     },
     institutionId: {
-      type: String,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Institution",
       required: [true, "institutionId is required"],
     },
     email: {
@@ -27,18 +28,7 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       required: [true, "Role is required"],
-      enum: [
-        "owner",
-        "principal",
-        "admin",
-        "accountant",
-        "fee_collector",
-        "hod",
-        "teacher",
-        "librarian",
-        "maintenance",
-        "student",
-      ],
+      enum: ["owner", "principal", "admin", "accountant", "hod", "teacher"],
     },
     status: {
       type: String,
@@ -56,6 +46,13 @@ const userSchema = new mongoose.Schema(
       updatedAt: "updatedAt",
     },
   },
+);
+userSchema.index(
+  {
+    institutionId: 1,
+    institutionalId: 1,
+  },
+  { unique: true },
 );
 const userModel = mongoose.model("User", userSchema);
 module.exports = userModel;

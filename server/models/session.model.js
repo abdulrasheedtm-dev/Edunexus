@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const user = require("../models/user.model");
+require("../models/user.model");
 const sessionschema = new mongoose.Schema(
   {
     sessionId: {
@@ -9,7 +9,7 @@ const sessionschema = new mongoose.Schema(
     },
     userId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: user,
+      ref: "User",
       required: [true, "userId is required"],
     },
     authVersion: {
