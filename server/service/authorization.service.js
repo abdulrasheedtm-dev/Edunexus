@@ -4,6 +4,8 @@ const InvalidRequestError = require("../errors/invalidrequestpayload");
 const InternalServerError = require("../errors/internalservererror");
 const UnauthorizedError = require("../errors/unauthorizederror");
 const ServiceUnavailableError = require("../errors/serviceerror");
+const { redisclient } = require("../config/redisconfig");
+const sessiondb = require("../models/session.model");
 exports.repopulateredisSession = async (data) => {
   if (!data) {
     throw new UnauthorizedError();
@@ -16,6 +18,7 @@ exports.repopulateredisSession = async (data) => {
       .multi()
       .hSet(redissessionId, {
         userId: data.userId,
+        sessionId: data.sessionId,
         authVersion: data.authVersion,
         sessionState: data.sessionState,
         createdAt: data.createdAt,
@@ -61,7 +64,7 @@ exports.getAuthenticatedSession = async (verifiedTokenData) => {
       if (
         dbSession.userId.toString() !== verifiedTokenData.userId ||
         dbSession.sessionId !== verifiedTokenData.sessionId ||
-        dbSession.authVersion !== Number(verifiedTokenData.authVersion) ||
+        dbSession.authVersion !== verifiedTokenData.authVersion ||
         dbSession.sessionState !== "active"
       ) {
         throw new UnauthorizedError();
@@ -86,7 +89,7 @@ exports.getAuthenticatedSession = async (verifiedTokenData) => {
   if (
     redisSession.userId !== verifiedTokenData.userId ||
     redisSession.sessionId !== verifiedTokenData.sessionId ||
-    redisSession.authVersion !== verifiedTokenData.authVersion ||
+    Number(redisSession.authVersion) !== verifiedTokenData.authVersion ||
     redisSession.sessionState !== "active"
   ) {
     throw new UnauthorizedError();
@@ -104,12 +107,8 @@ exports.getTrusteduserContext = async (userId) => {
     "principal",
     "admin",
     "accountant",
-    "fee_collector",
     "hod",
     "teacher",
-    "librarian",
-    "maintenance",
-    "student",
   ];
   try {
     userContextData = await User.findById(userId);

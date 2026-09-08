@@ -60,6 +60,7 @@ exports.login = async (req, res, next) => {
     passwordChangeTokenData = {
       userId: user._id,
       sessionId: sessionId,
+      authVersion: user.authVersion,
     };
     passwordChangeToken = await authservice.orchestratepasswordchangesession(
       passwordChangeData,

@@ -13,3 +13,4 @@ const VerifyAccessToken = (req, res, next) => {
   req.verifiedAccessToken = verifiedAccessToken;
   next();
 };
+module.exports = VerifyAccessToken;

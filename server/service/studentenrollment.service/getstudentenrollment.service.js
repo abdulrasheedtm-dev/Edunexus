@@ -1,8 +1,6 @@
 const ServiceUnavailableError = require("../../errors/serviceerror");
 const InvalidRequestError = require("../../errors/invalidrequest");
-const BadRequestError = require("../../errors/badrequest");
 const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
-const ConflictError = require("../../errors/conflicterror");
 const StudentEnrollment = require("../../models/studentenrollment");
 exports.getStudentEnrollment = async (
   enrollmentId,

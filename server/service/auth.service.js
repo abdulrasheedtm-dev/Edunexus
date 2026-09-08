@@ -71,7 +71,7 @@ exports.generaterefreshtoken = (data) => {
   if (!data) {
     throw new UnauthorizedError();
   }
-  const refershtoken = jwt.sign(
+  const refreshtoken = jwt.sign(
     {
       userId: data.userId,
       authVersion: data.authVersion,
@@ -81,7 +81,7 @@ exports.generaterefreshtoken = (data) => {
     config.JWT_REFRESH_KEY,
     { expiresIn: config.JWT_REFRESH_TTL },
   );
-  return refershtoken;
+  return refreshtoken;
 };
 exports.generatesessionid = () => {
   const generatedid = crypto.randomBytes(16).toString("hex");
@@ -100,6 +100,7 @@ exports.createsession = async (data) => {
       .multi()
       .hSet(redissessionId, {
         userId: data.userId,
+        sessionId: data.sessionId,
         authVersion: data.authVersion,
         createdAt: now,
         lastActivityAt: now,
@@ -222,6 +223,7 @@ exports.generatepasswordchangetoken = (data) => {
     {
       userId: data.userId,
       sessionId: data.sessionId,
+      authVersion: data.authVersion,
       type: "password_change",
     },
     config.JWT_PASSWORD_CHANGE_ACCESS_KEY,
@@ -233,6 +235,8 @@ exports.generatepasswordchangetoken = (data) => {
 };
 exports.verifypasswordchangetoken = (passwordchangeaccesstoken) => {
   let verifiedpasswordchangetoken;
+  const userIdRegex = /^[a-fA-F0-9]{24}$/;
+  const sessionIdRegex = /^[a-f0-9]{32}$/i;
   if (!passwordchangeaccesstoken) {
     throw new UnauthorizedError();
   }
@@ -249,6 +253,25 @@ exports.verifypasswordchangetoken = (passwordchangeaccesstoken) => {
       throw new UnauthorizedError();
     }
     throw verificationerror;
+  }
+  if (
+    typeof verifiedpasswordchangetoken.userId !== "string" ||
+    !userIdRegex.test(verifiedpasswordchangetoken.userId)
+  ) {
+    throw new UnauthorizedError();
+  }
+  if (
+    typeof verifiedpasswordchangetoken.sessionId !== "string" ||
+    !sessionIdRegex.test(verifiedpasswordchangetoken.sessionId)
+  ) {
+    throw new UnauthorizedError();
+  }
+  if (
+    typeof verifiedpasswordchangetoken.authVersion !== "number" ||
+    verifiedpasswordchangetoken.authVersion <= 0 ||
+    !Number.isInteger(verifiedpasswordchangetoken.authVersion)
+  ) {
+    throw new UnauthorizedError();
   }
   if (verifiedpasswordchangetoken.type !== "password_change") {
     throw new UnauthorizedError();
@@ -344,6 +367,17 @@ exports.deletepasswordchangesessionfromdb = async (sessionId) => {
     throw new SessionRollbackError();
   }
 };
+exports.deletepasswordchangesessionfromredis = async (sessionid) => {
+  let deletedredispasswordsession;
+  try {
+    deletedredispasswordsession = await redisclient.del("session:" + sessionid);
+  } catch (rediserror) {
+    throw new ServiceUnavailableError();
+  }
+  if (deletedredispasswordsession === 0) {
+    throw new SessionRollbackError();
+  }
+};
 exports.orchestratepasswordchangesession = async (sessionData, data) => {
   if (!sessionData || !data) {
     throw new UnauthorizedError();
@@ -360,7 +394,7 @@ exports.orchestratepasswordchangesession = async (sessionData, data) => {
   try {
     passwordChangeToken = exports.generatepasswordchangetoken(data);
   } catch (tokenError) {
-    await exports.deletesessionfromredis(sessionId);
+    await exports.deletepasswordchangesessionfromredis(sessionId);
     await exports.deletepasswordchangesessionfromdb(sessionId);
     throw tokenError;
   }
