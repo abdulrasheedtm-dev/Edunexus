@@ -8,6 +8,9 @@ const ServiceUnavailableError = require("../errors/serviceerror");
 const sessiondb = require("../models/session.model");
 const SessionRollbackError = require("../errors/sessionrollbackerror");
 const passwordChangeSessiondb = require("../models/passwordchangesession.model");
+const authorizationService = require("../service/authorization.service");
+const InvalidRequestError = require("../errors/invalidrequestpayload");
+const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
 exports.generateaccesstoken = (data) => {
   if (!data) {
     throw new InvalidAuthenticationError("Invalid Authentication.");
@@ -399,4 +402,324 @@ exports.orchestratepasswordchangesession = async (sessionData, data) => {
     throw tokenError;
   }
   return passwordChangeToken;
+};
+exports.updateRedisSession = async (
+  sessionId,
+  newRefreshTokenHash,
+  redisData,
+) => {
+  if (!sessionId) {
+    throw new UnauthorizedError();
+  }
+  let existingData;
+  try {
+    existingData = await exports.getsession(sessionId);
+  } catch (error) {
+    if (error.name === "ServiceUnavailableError") {
+      throw new ServiceUnavailableError();
+    }
+    if (error.name === "UnauthorizedError") {
+      let recreateSession;
+      let redisSessionId = "session:" + sessionId;
+      const expire = 8 * 24 * 60 * 60;
+      const now = Date.now().toString();
+      try {
+        recreateSession = await redisclient
+          .multi()
+          .hSet(redisSessionId, {
+            userId: redisData.userId,
+            sessionId: redisData.sessionId,
+            authVersion: redisData.authVersion,
+            createdAt: redisData.createdAt,
+            lastActivityAt: now,
+            sessionState: redisData.sessionState,
+            currentRefreshTokenHash: redisData.currentRefreshTokenHash,
+          })
+          .expire(redisSessionId, expire)
+          .exec();
+      } catch {
+        throw new ServiceUnavailableError();
+      }
+      if (!recreateSession) {
+        throw new ServiceUnavailableError();
+      }
+      const [hsetresult, expireresult] = recreateSession;
+      if (hsetresult[0] || expireresult[0] || expireresult[1] === 0) {
+        throw new ServiceUnavailableError();
+      }
+      return sessionId;
+    }
+    throw new ServiceUnavailableError();
+  }
+  let redisSessionId = "session:" + sessionId;
+  const now = Date.now().toString();
+  const expire = 8 * 24 * 60 * 60;
+  let updatedRedisSession;
+  try {
+    updatedRedisSession = await redisclient
+      .multi()
+      .hSet(redisSessionId, {
+        currentRefreshTokenHash: newRefreshTokenHash,
+        lastActivityAt: now,
+      })
+      .expire(redisSessionId, expire)
+      .exec();
+  } catch {
+    throw ServiceUnavailableError;
+  }
+  if (!updatedRedisSession) {
+    throw new ServiceUnavailableError();
+  }
+  const [hsetresult, expireresult] = updatedRedisSession;
+  if (hsetresult[0] || expireresult[0] || expireresult[1] === 0) {
+    throw new ServiceUnavailableError();
+  }
+  return sessionId;
+};
+exports.verifyrefreshtoken = (refreshToken) => {
+  if (!refreshToken) {
+    throw new UnauthorizedError();
+  }
+  let verifiedrefreshtoken;
+  const userIdRegex = /^[a-fA-F0-9]{24}$/;
+  const sessionIdRegex = /^[a-f0-9]{32}$/i;
+  try {
+    verifiedrefreshtoken = jwt.verify(refreshToken, config.JWT_REFRESH_KEY);
+  } catch (error) {
+    if (error.name === "TokenExpiredError") {
+      throw new UnauthorizedError();
+    }
+    if (error.name === "JsonWebTokenError") {
+      throw new UnauthorizedError();
+    }
+    throw error;
+  }
+  if (!verifiedrefreshtoken) {
+    throw new UnauthorizedError();
+  }
+  if (
+    typeof verifiedrefreshtoken.userId !== "string" ||
+    !userIdRegex.test(verifiedrefreshtoken.userId)
+  ) {
+    throw new UnauthorizedError();
+  }
+  if (
+    typeof verifiedrefreshtoken.sessionId !== "string" ||
+    !sessionIdRegex.test(verifiedrefreshtoken.sessionId)
+  ) {
+    throw new UnauthorizedError();
+  }
+  if (
+    typeof verifiedrefreshtoken.authVersion !== "number" ||
+    verifiedrefreshtoken.authVersion <= 0 ||
+    !Number.isInteger(verifiedrefreshtoken.authVersion)
+  ) {
+    throw new UnauthorizedError();
+  }
+  if (verifiedrefreshtoken.type !== "refresh") {
+    throw new UnauthorizedError();
+  }
+  return verifiedrefreshtoken;
+};
+exports.revokeSession = async (sessionId) => {
+  if (!sessionId) {
+    throw new InvalidRequestError();
+  }
+  let previousSessionState;
+  let sessionData;
+  try {
+    previousSessionState = await sessiondb.findOne({
+      sessionId: sessionId,
+    });
+  } catch {
+    throw new ServiceUnavailableError();
+  }
+  if (!previousSessionState) {
+    throw new ResourceUnavailableError();
+  }
+  try {
+    sessionData = await sessiondb.findOneAndUpdate(
+      { sessionId: sessionId },
+      {
+        $set: {
+          sessionState: "revoked",
+        },
+      },
+      { new: true, runValidators: true },
+    );
+  } catch (error) {
+    if (error.name === "ValidationError") {
+      throw new ServiceUnavailableError();
+    }
+    throw new ServiceUnavailableError();
+  }
+  if (!sessionData) {
+    throw new ResourceUnavailableError();
+  }
+  try {
+    await exports.deletesessionfromredis(sessionId);
+  } catch (rediserror) {
+    if (rediserror.name === "ServiceUnavailableError") {
+      let rollBackSession;
+      try {
+        rollBackSession = await sessiondb.findOneAndUpdate(
+          { sessionId: sessionId, sessionState: sessionData.sessionState },
+          {
+            $set: {
+              sessionState: previousSessionState.sessionState,
+            },
+          },
+          { new: true, runValidators: true },
+        );
+      } catch (dberror) {
+        if (dberror.name === "ValidationError") {
+          throw new ServiceUnavailableError();
+        }
+        throw new SessionRollbackError();
+      }
+      if (!rollBackSession) {
+        throw new SessionRollbackError();
+      }
+      throw rediserror;
+    }
+    if (rediserror.name === "SessionRollbackError") {
+      //this is an acceptable idempotent state
+      return true;
+    }
+  }
+  return true;
+};
+exports.validateRefreshSession = async (
+  verifiedrefreshtoken,
+  rawrefreshtoken,
+) => {
+  if (!verifiedrefreshtoken || !rawrefreshtoken) {
+    throw new UnauthorizedError();
+  }
+  let validatedRefreshSession;
+  validatedRefreshSession =
+    await authorizationService.getAuthenticatedSession(verifiedrefreshtoken);
+  if (!validatedRefreshSession) {
+    throw new UnauthorizedError();
+  }
+  let incominghashedrefreshtoken = exports.hashrefreshtoken(rawrefreshtoken);
+  if (
+    validatedRefreshSession.currentRefreshTokenHash !==
+    incominghashedrefreshtoken
+  ) {
+    let recentTokenHashes;
+    try {
+      recentTokenHashes = await sessiondb.findOne({
+        sessionId: verifiedrefreshtoken.sessionId,
+      });
+    } catch {
+      throw new ServiceUnavailableError();
+    }
+    if (!recentTokenHashes) {
+      throw new UnauthorizedError();
+    }
+    if (
+      recentTokenHashes.recentlyRotatedTokenHashes.includes(
+        incominghashedrefreshtoken,
+      )
+    ) {
+      await exports.revokeSession(verifiedrefreshtoken.sessionId);
+    }
+    throw new UnauthorizedError();
+  }
+  return validatedRefreshSession;
+};
+exports.rotateRefreshTokenOrchestration = async (validatedRefreshSession) => {
+  if (!validatedRefreshSession) {
+    throw new UnauthorizedError();
+  }
+  let existingRefreshTokenHash =
+    validatedRefreshSession.currentRefreshTokenHash;
+  const rotateData = {
+    userId: validatedRefreshSession.userId,
+    authVersion: validatedRefreshSession.authVersion,
+    sessionId: validatedRefreshSession.sessionId,
+    type: "refresh",
+  };
+  let newRefreshToken = exports.generaterefreshtoken(rotateData);
+  let newRefreshTokenHash = exports.hashrefreshtoken(newRefreshToken);
+  let previousSessionState;
+  let rollBackSession;
+  let now = new Date();
+  try {
+    previousSessionState = await sessiondb.findOneAndUpdate(
+      {
+        sessionId: validatedRefreshSession.sessionId,
+        currentRefreshTokenHash: existingRefreshTokenHash,
+      },
+      {
+        $set: {
+          currentRefreshTokenHash: newRefreshTokenHash,
+          lastActivityAt: now,
+        },
+        $push: {
+          recentlyRotatedTokenHashes: {
+            $each: [existingRefreshTokenHash],
+            $slice: -5,
+          },
+        },
+      },
+      { runValidators: true },
+    );
+  } catch {
+    throw new ServiceUnavailableError();
+  }
+  if (!previousSessionState) {
+    throw new UnauthorizedError();
+  }
+  const redisData = {
+    userId: validatedRefreshSession.userId,
+    sessionId: validatedRefreshSession.sessionId,
+    authVersion: validatedRefreshSession.authVersion,
+    createdAt: validatedRefreshSession.createdAt,
+    sessionState: validatedRefreshSession.sessionState,
+    currentRefreshTokenHash: newRefreshTokenHash,
+  };
+  try {
+    await exports.updateRedisSession(
+      validatedRefreshSession.sessionId,
+      newRefreshTokenHash,
+      redisData,
+    );
+  } catch (redisError) {
+    try {
+      rollBackSession = await sessiondb.findOneAndUpdate(
+        {
+          sessionId: validatedRefreshSession.sessionId,
+          currentRefreshTokenHash: newRefreshTokenHash,
+        },
+        {
+          $set: {
+            currentRefreshTokenHash:
+              previousSessionState.currentRefreshTokenHash,
+            recentlyRotatedTokenHashes:
+              previousSessionState.recentlyRotatedTokenHashes,
+            lastActivityAt: previousSessionState.lastActivityAt,
+          },
+        },
+        { new: true, runValidators: true },
+      );
+    } catch {
+      throw new ServiceUnavailableError();
+    }
+    if (!rollBackSession) {
+      throw new SessionRollbackError();
+    }
+    throw redisError;
+  }
+  return newRefreshToken;
+};
+exports.rotateRefreshToken = async (validatedRefreshSession) => {
+  if (!validatedRefreshSession) {
+    throw new UnauthorizedError();
+  }
+  let newRefreshToken = await exports.rotateRefreshTokenOrchestration(
+    validatedRefreshSession,
+  );
+  return newRefreshToken;
 };
