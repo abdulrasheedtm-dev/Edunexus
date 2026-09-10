@@ -15,6 +15,11 @@ const departmentSchema = new mongoose.Schema(
       type: String,
       required: [true, "name is required"],
     },
+    hodUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
     status: {
       type: String,
       required: [true, "Status is required"],
@@ -38,6 +43,15 @@ departmentSchema.index(
   { institutionId: 1, name: 1 },
   {
     unique: true,
+  },
+);
+departmentSchema.index(
+  {
+    hodUserId: 1,
+  },
+  {
+    unique: true,
+    partialFilterExpression: { hodUserId: { $type: "objectId" } },
   },
 );
 const departmentModel = mongoose.model("Department", departmentSchema);

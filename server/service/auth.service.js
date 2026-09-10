@@ -723,3 +723,42 @@ exports.rotateRefreshToken = async (validatedRefreshSession) => {
   );
   return newRefreshToken;
 };
+exports.logoutAllDevices = async (userId) => {
+  if (!userId) {
+    throw new UnauthorizedError();
+  }
+  let activesessions;
+  let revokedSessions;
+  try {
+    activesessions = await sessiondb.find({
+      userId: userId,
+      sessionState: "active",
+    });
+    revokedSessions = await sessiondb.updateMany(
+      { userId: userId, sessionState: "active" },
+      {
+        $set: {
+          sessionState: "revoked",
+        },
+      },
+      { runValidators: true },
+    );
+  } catch {
+    throw new ServiceUnavailableError();
+  }
+  if (revokedSessions.matchedCount === 0) {
+    return true;
+  }
+  let sessionIds = activesessions.map((sessions) => sessions.sessionId);
+  let redisSessionId;
+  let constructedSession = sessionIds.map((sessions) => {
+    redisSessionId = "session:" + sessions;
+    return redisSessionId;
+  });
+  try {
+    await redisclient.del(...constructedSession);
+  } catch {
+    throw new ServiceUnavailableError();
+  }
+  return true;
+};

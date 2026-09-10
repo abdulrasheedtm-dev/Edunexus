@@ -4,8 +4,8 @@ const BadRequestError = require("../../errors/badrequest");
 const ConflictError = require("../../errors/conflicterror");
 const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
 const Department = require("../../models/department");
-exports.changeDepartmentStatus = async (data, authenticatedInstitutionID) => {
-  if (!data || !authenticatedInstitutionID) {
+exports.changeDepartmentStatus = async (data, authenticatedInstitutionId) => {
+  if (!data || !authenticatedInstitutionId) {
     throw new InvalidRequestError();
   }
   let retrievedDepartment;
@@ -21,7 +21,7 @@ exports.changeDepartmentStatus = async (data, authenticatedInstitutionID) => {
     throw new ResourceUnavailableError();
   }
   if (
-    retrievedDepartment.institutionId.toString() !== authenticatedInstitutionID
+    retrievedDepartment.institutionId.toString() !== authenticatedInstitutionId
   ) {
     throw new ResourceUnavailableError();
   }
