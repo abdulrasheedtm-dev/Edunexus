@@ -7,6 +7,10 @@ exports.queryAuditEvents = async (authenticatedInstitutionId, data) => {
     throw new InvalidRequestError();
   }
   let query = { institutionId: authenticatedInstitutionId };
+  let page = 1;
+  let limit = 20;
+  const maxLimit = 100;
+  let skip;
   if (data) {
     if (data.actor) {
       if (data.actor.userId) query.actor.userId = data.actor.userId;
@@ -48,15 +52,47 @@ exports.queryAuditEvents = async (authenticatedInstitutionId, data) => {
         query.createdAt.$lte = toDate;
       }
     }
+    if (data.page !== undefined) {
+      if (!Number.isInteger(data.page) || data.page <= 0) {
+        throw new BadRequestError();
+      }
+      page = data.page;
+    }
+    if (data.limit !== undefined) {
+      if (!Number.isInteger(data.limit) || data.limit <= 0) {
+        throw new BadRequestError();
+      }
+      if (data.limit > maxLimit) {
+        throw new BadRequestError();
+      }
+      limit = data.limit;
+    }
   }
+  skip = (page - 1) * limit;
   let retrievedAuditEvents;
+  let totalNumberOfEntries;
   try {
-    retrievedAuditEvents = await auditEvent.find(query).sort({ createdAt: -1 });
+    retrievedAuditEvents = await auditEvent
+      .find(query)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit);
+    totalNumberOfEntries = await auditEvent.countDocuments(query);
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
     }
     throw new ServiceUnavailableError();
   }
-  return retrievedAuditEvents;
+  let totalPages = Math.ceil(totalNumberOfEntries / limit);
+  let eventData = {
+    data: retrievedAuditEvents,
+    pagination: {
+      page: page,
+      limit: limit,
+      total: totalNumberOfEntries,
+      totalPages: totalPages,
+    },
+  };
+  return eventData;
 };
