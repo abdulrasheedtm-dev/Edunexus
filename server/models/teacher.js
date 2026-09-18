@@ -48,7 +48,10 @@ const teacherSchema = new mongoose.Schema(
     },
   },
 );
-teacherSchema.index({ institutionId: 1, userId: 1 }, { unique: true });
+teacherSchema.index(
+  { institutionId: 1, userId: 1 },
+  { unique: true, partialFilterExpression: { status: "active" } },
+);
 teacherSchema.index({ institutionId: 1 });
 const teacherModel = mongoose.model("Teacher", teacherSchema);
 module.exports = teacherModel;
