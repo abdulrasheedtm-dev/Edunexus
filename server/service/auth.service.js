@@ -10,7 +10,7 @@ const SessionRollbackError = require("../errors/sessionrollbackerror");
 const passwordChangeSessiondb = require("../models/passwordchangesession.model");
 const authorizationService = require("../service/authorization.service");
 const InvalidRequestError = require("../errors/invalidrequestpayload");
-const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
+const ResourceUnavailableError = require("../errors/resourceunavailableerror");
 exports.generateaccesstoken = (data) => {
   if (!data) {
     throw new InvalidAuthenticationError("Invalid Authentication.");

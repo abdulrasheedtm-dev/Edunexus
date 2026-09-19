@@ -1,15 +1,14 @@
 const User = require("../models/user.model");
-const rolePolicy = require("../auth/rolePolicy.auth");
+const rolePolicy = require("../auth/rolepermissionpolicy.auth");
 const InvalidRequestError = require("../errors/invalidrequestpayload");
 const InternalServerError = require("../errors/internalservererror");
 const UnauthorizedError = require("../errors/unauthorizederror");
 const ServiceUnavailableError = require("../errors/serviceerror");
 const { redisclient } = require("../config/redisconfig");
 const sessiondb = require("../models/session.model");
-const User = require("../models/user.model");
 const Department = require("../models/department");
 const TeacherAssignment = require("../models/teacherassignment");
-const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
+const ResourceUnavailableError = require("../errors/resourceunavailableerror");
 const ForbiddenError = require("../errors/forbiddenerror");
 exports.repopulateredisSession = async (data) => {
   if (!data) {
