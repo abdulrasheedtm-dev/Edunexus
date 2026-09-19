@@ -1,1 +1,23 @@
 @import "tailwindcss";
+
+@theme {
+  --color-ink: #16233b;
+  --color-ink-soft: #3a4f63;
+  --color-paper: #edeee8;
+  --color-paper-deep: #e2e4db;
+  --color-brass: #b08d3e;
+  --color-green: #2f6f4e;
+  --color-oxblood: #7a2e2e;
+  --color-amber: #c97e2a;
+  --color-line: #c9cbc0;
+}
+
+.f-serif {
+  font-family: "Source Serif 4", Georgia, serif;
+}
+.f-sans {
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+}
+.f-mono {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+}
