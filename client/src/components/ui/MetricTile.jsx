@@ -1,5 +1,5 @@
-import { C } from "./tokens";
-import { Bracket } from "./Bracket";
+import { C } from "../ui/token";
+import { Bracket } from "../ui/Bracket";
 export function MetricTile({ label, value, unit, tone = C.ink, mono = true }) {
   return (
     <div

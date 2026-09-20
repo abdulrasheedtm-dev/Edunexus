@@ -1,4 +1,4 @@
-import { C } from "./tokens";
+import { C } from "../ui/token";
 export function LoadingSkeleton({ columns = "1fr 1fr 1fr 1fr", rows = 5 }) {
   const colCount = columns.split(" ").length;
   return (

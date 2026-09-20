@@ -1,4 +1,4 @@
-import { C } from "./tokens";
+import { C } from "../ui/token";
 export function Bracket({ color = C.brass, size = 10 }) {
   const base = { position: "absolute", width: size, height: size };
   return (

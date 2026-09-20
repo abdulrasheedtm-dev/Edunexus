@@ -1,4 +1,4 @@
-import { C } from "./tokens";
+import { C } from "../ui/token";
 export function FilterChips({ options, active, onChange }) {
   return (
     <div className="flex flex-wrap gap-2">

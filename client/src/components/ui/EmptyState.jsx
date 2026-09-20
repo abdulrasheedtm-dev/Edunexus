@@ -1,4 +1,4 @@
-import { C } from "./tokens";
+import { C } from "../ui/token";
 import { Button } from "./Button";
 export function EmptyState({ title, description, action, onAction }) {
   return (

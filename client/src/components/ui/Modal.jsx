@@ -1,4 +1,4 @@
-import { C } from "./tokens";
+import { C } from "../ui/token";
 export function Modal({ open, title, onClose, children, width = 480 }) {
   if (!open) return null;
   return (

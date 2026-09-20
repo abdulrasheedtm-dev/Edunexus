@@ -1,4 +1,4 @@
-import { statusStyles, C } from "./tokens";
+import { statusStyles, C } from "../ui/token";
 export function StatusChip({ status }) {
   const s = statusStyles[status] || { color: C.inkSoft, bg: "#E8E9E3" };
   return (

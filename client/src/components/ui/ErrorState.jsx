@@ -1,4 +1,4 @@
-import { C } from "./tokens";
+import { C } from "../ui/token";
 import { Button } from "./Button";
 const errorMessages = {
   InvalidRequest: {

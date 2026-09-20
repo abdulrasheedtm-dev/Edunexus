@@ -1,4 +1,4 @@
-import { C } from "./tokens";
+import { C } from "../ui/token";
 export function Header({
   institutionName = "EduNexus",
   userName,

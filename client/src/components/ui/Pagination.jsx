@@ -1,5 +1,5 @@
 import React from "react";
-import { C } from "./tokens";
+import { C } from "../ui/token";
 export function Pagination({ page, totalPages, total, pageSize, onChange }) {
   const tabs = [...new Set([1, totalPages, page, page - 1, page + 1])]
     .filter((p) => p >= 1 && p <= totalPages)

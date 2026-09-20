@@ -1,4 +1,4 @@
-import { roleColors } from "./tokens";
+import { roleColors } from "../ui/token";
 export function RoleBadge({ role }) {
   const color = roleColors[role] || "#3A4F63";
   return (

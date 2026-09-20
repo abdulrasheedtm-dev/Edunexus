@@ -1,4 +1,4 @@
-import { C } from "./tokens";
+import { C } from "../ui/token";
 export function FormSection({ title, children }) {
   return (
     <div className="mb-5">

@@ -1,14 +1,21 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { api } from "../../services/api";
+import { mockLogin } from "../../services/mockAuth";
+const MOCK_MODE = true;
 export const login = createAsyncThunk(
   "auth/login",
-  async ({ email, password }, { rejectWithValue }) => {
+  async ({ email, password, instituteCode }, { rejectWithValue }) => {
     try {
-      const data = await api.post("/auth/login", { email, password });
+      const data = MOCK_MODE
+        ? await mockLogin({ email, password, instituteCode })
+        : await api.post("/auth/login", { email, password, instituteCode });
       if (data.token) localStorage.setItem("edunexus_token", data.token);
       return data;
     } catch (err) {
-      return rejectWithValue(err);
+      return rejectWithValue({
+        errorType: err.errorType || "default",
+        message: err.message || "An unexpected error occurred",
+      });
     }
   },
 );
@@ -16,13 +23,20 @@ export const changePassword = createAsyncThunk(
   "auth/changePassword",
   async ({ currentPassword, newPassword }, { rejectWithValue }) => {
     try {
-      const data = await api.post("/auth/change-password", {
+      if (MOCK_MODE) {
+        return await new Promise((resolve) =>
+          setTimeout(() => resolve({ success: true }), 600),
+        );
+      }
+      return await api.post("/auth/change-password", {
         currentPassword,
         newPassword,
       });
-      return data;
     } catch (err) {
-      return rejectWithValue(err);
+      return rejectWithValue({
+        errorType: err.errorType || "default",
+        message: err.message || "An unexpected error occurred",
+      });
     }
   },
 );
