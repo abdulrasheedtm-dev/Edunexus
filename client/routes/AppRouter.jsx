@@ -14,7 +14,7 @@ import { AppLayout } from "../src/components/layouts/AppLayout";
 import { LoginPage } from "../pages/auth/LoginPage";
 import { PasswordChangePage } from "../pages/auth/PasswordChangePage";
 import { DashboardPage } from "../pages/dashboard/DashboardPage";
-// import { InstitutionPage }   from "../pages/institution/InstitutionPage";
+import { InstitutionPage } from "../pages/institution/InstitutionPage";
 // import { UsersPage }         from "../pages/users/UsersPage";
 // import { DepartmentsPage }   from "../pages/departments/DepartmentsPage";
 // import { AcademicYearsPage } from "../pages/academicYears/AcademicYearsPage";
@@ -54,14 +54,7 @@ export function AppRouter() {
         </Route>
         <Route element={<AuthGuard />}>
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route
-            path="/institution"
-            element={
-              <div className="f-sans p-4" style={{ color: "#3A4F63" }}>
-                Institution — coming soon
-              </div>
-            }
-          />
+          <Route path="/institution" element={<InstitutionPage />} />
           <Route
             path="/users"
             element={
