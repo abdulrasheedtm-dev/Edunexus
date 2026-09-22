@@ -323,7 +323,7 @@ function AccountantDashboard() {
         <MetricTile
           label="Collected this month"
           value="8,42,000"
-          unit="PKR"
+          unit="INR"
           tone={C.green}
         />
         <MetricTile
@@ -369,7 +369,7 @@ function AccountantDashboard() {
               }}
             >
               <span className="f-sans font-medium">{p.name}</span>
-              <span className="f-mono text-xs">PKR {p.amount}</span>
+              <span className="f-mono text-xs">INR {p.amount}</span>
               <StatusChip status={p.status} />
               <span className="f-sans text-xs" style={{ color: C.inkSoft }}>
                 {p.date}
