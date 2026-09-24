@@ -19,7 +19,7 @@ import { UsersPage } from "../pages/users/UsersPage";
 import { DepartmentsPage } from "../pages/departments/DepartmentsPage";
 import { AcademicYearsPage } from "../pages/acadamicYears/AcademicYearsPage";
 import { ClassesPage } from "../pages/classes/ClassesPage";
-// import { SubjectsPage }      from "../pages/subjects/SubjectsPage";
+import { SubjectsPage } from "../pages/subjects/SubjectsPage";
 // import { StudentsPage }      from "../pages/students/StudentsPage";
 // import { TeachersPage }      from "../pages/teachers/TeachersPage";
 // import { AttendancePage }    from "../pages/attendance/AttendancePage";
@@ -60,14 +60,7 @@ export function AppRouter() {
           <Route path="/departments" element={<DepartmentsPage />} />
           <Route path="/academic-years" element={<AcademicYearsPage />} />
           <Route path="/classes" element={<ClassesPage />} />
-          <Route
-            path="/subjects"
-            element={
-              <div className="f-sans p-4" style={{ color: "#3A4F63" }}>
-                Subjects — coming soon
-              </div>
-            }
-          />
+          <Route path="/subjects" element={<SubjectsPage />} />
           <Route
             path="/students"
             element={

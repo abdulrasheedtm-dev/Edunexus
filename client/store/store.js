@@ -5,6 +5,7 @@ import usersReducer from "./slices/usersSlice";
 import departmentsReducer from "./slices/departmentsSlice";
 import academicYearsReducer from "./slices/academicYearsSlice";
 import classesReducer from "./slices/classesSlice";
+import subjectsReducer from "./slices/subjectsSlice";
 export const store = configureStore({
   reducer: {
     auth: authReducer,
@@ -13,5 +14,6 @@ export const store = configureStore({
     departments: departmentsReducer,
     academicYears: academicYearsReducer,
     classes: classesReducer,
+    subjects: subjectsReducer,
   },
 });
