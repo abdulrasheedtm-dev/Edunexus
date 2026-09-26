@@ -22,7 +22,7 @@ import { ClassesPage } from "../pages/classes/ClassesPage";
 import { SubjectsPage } from "../pages/subjects/SubjectsPage";
 import { StudentsPage } from "../pages/students/StudentsPage";
 import { TeachersPage } from "../pages/teachers/TeachersPage";
-// import { AttendancePage }    from "../pages/attendance/AttendancePage";
+import { AttendancePage } from "../pages/attendance/AttendancePage";
 // import { AssessmentsPage }   from "../pages/assessments/AssessmentsPage";
 // import { AuditPage }         from "../pages/audit/AuditPage";
 function GuestGuard() {
@@ -63,14 +63,7 @@ export function AppRouter() {
           <Route path="/subjects" element={<SubjectsPage />} />
           <Route path="/students" element={<StudentsPage />} />
           <Route path="/teachers" element={<TeachersPage />} />
-          <Route
-            path="/attendance"
-            element={
-              <div className="f-sans p-4" style={{ color: "#3A4F63" }}>
-                Attendance — coming soon
-              </div>
-            }
-          />
+          <Route path="/attendance" element={<AttendancePage />} />
           <Route
             path="/assessments"
             element={
