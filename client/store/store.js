@@ -9,6 +9,7 @@ import subjectsReducer from "./slices/subjectsSlice";
 import studentsReducer from "./slices/studentsSlice";
 import teachersReducer from "./slices/teachersSlice";
 import attendanceReducer from "./slices/attendanceSlice";
+import assessmentsReducer from "./slices/assessmentsSlice";
 export const store = configureStore({
   reducer: {
     auth: authReducer,
@@ -21,5 +22,6 @@ export const store = configureStore({
     students: studentsReducer,
     teachers: teachersReducer,
     attendance: attendanceReducer,
+    assessments: assessmentsReducer,
   },
 });
