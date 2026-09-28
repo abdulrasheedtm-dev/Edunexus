@@ -73,7 +73,6 @@ exports.createTeacher = async (
     createdTeacherRecord = new Teacher({
       institutionId: authenticatedInstitutionId,
       userId: targetUserId,
-      name: data.name,
       dateOfBirth: data.dateOfBirth,
       contactInformation: data.contactInformation,
       qualification: data.qualification,

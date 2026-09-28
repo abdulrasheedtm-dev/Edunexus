@@ -9,3 +9,4 @@ const verifiedTokenSessionVerification = async (req, res, next) => {
   req.sessionVerifiedToken = sessionVerifiedToken;
   next();
 };
+module.exports = verifiedTokenSessionVerification;

@@ -1,6 +1,6 @@
 const User = require("../models/user.model");
+const Institution = require("../models/institution.model");
 const InvalidCredentialError = require("../errors/invalidcredentials");
-const InvalidRequestError = require("../errors/invalidrequest");
 const bcrypt = require("bcrypt");
 const deviceInfo = require("../util/deviceinformation.util");
 const authservice = require("../service/auth.service");
@@ -17,19 +17,25 @@ exports.login = async (req, res, next) => {
   let passwordChangeTokenData = null;
   let sessionState = "active";
   let passwordChangeToken = null;
-  const { identifier, password } = req.body;
-  const emailregex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+  const { instituteCode, email, password } = req.body;
   const device = deviceInfo.deviceInformation(req);
-  const institutionalIdregex = /^USR-[A-Z0-9]{8}$/;
+  let retrievedInstitution;
   try {
-    if (emailregex.test(identifier)) {
-      const email = identifier.toLowerCase();
-      user = await User.findOne({ email: email });
-    } else if (institutionalIdregex.test(identifier)) {
-      user = await User.findOne({ institutionalId: identifier });
-    } else {
-      return next(new InvalidRequestError());
-    }
+    retrievedInstitution = await Institution.findOne({
+      institutionCode: instituteCode,
+    });
+  } catch (error) {
+    throw new ServiceUnavailableError();
+  }
+  if (!retrievedInstitution) {
+    return next(new InvalidCredentialError());
+  }
+  if (retrievedInstitution.status !== "active") {
+    return next(new InvalidCredentialError());
+  }
+  try {
+    const validatedEmail = email.toLowerCase();
+    user = await User.findOne({ email: validatedEmail });
   } catch (dberror) {
     return next(new ServiceUnavailableError());
   }
@@ -37,6 +43,9 @@ exports.login = async (req, res, next) => {
     return next(new InvalidCredentialError());
   }
   if (user.status === "inactive") {
+    return next(new InvalidCredentialError());
+  }
+  if (user.institutionId.toString() !== retrievedInstitution._id.toString()) {
     return next(new InvalidCredentialError());
   }
   let match = null;
@@ -94,7 +103,7 @@ exports.login = async (req, res, next) => {
   );
   res.cookie("refreshToken", refreshToken, {
     httpOnly: true,
-    secure: false, // Set to true if using HTTPS in production
+    secure: false, //(SELFNOTE) Set to true if using HTTPS in production
     sameSite: "lax",
     maxAge: config.COOKIE_REFRESH_TTL,
   });

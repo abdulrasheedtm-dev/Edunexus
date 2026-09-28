@@ -5,7 +5,7 @@ const PasswordSession = require("../models/passwordchangesession.model");
 const ResourceUnavailableError = require("../errors/resourceunavailableerror");
 const InvalidRequestError = require("../errors/invalidrequest");
 const TransactionRollBackError = require("../errors/sessionrollbackerror");
-const { redisClient } = require("../config/redisconfig");
+const { redisclient } = require("../config/redisconfig");
 exports.updateUserAfterPasswordChange = async (data) => {
   if (!data) {
     throw new InvalidRequestError();
@@ -132,7 +132,7 @@ exports.deleteredispasswordchangesession = async (sessionId) => {
   }
   let deletedredissession;
   try {
-    deletedredissession = await redisClient.del("session:" + sessionId);
+    deletedredissession = await redisclient.del("session:" + sessionId);
   } catch {
     throw new ServiceUnavailableError();
   }

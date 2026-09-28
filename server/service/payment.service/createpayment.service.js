@@ -1,0 +1,157 @@
+const ServiceUnavailableError = require("../../errors/serviceerror");
+const InvalidRequestError = require("../../errors/invalidrequest");
+const BadRequestError = require("../../errors/badrequest");
+const ConflictError = require("../../errors/conflicterror");
+const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
+const Institution = require("../../models/institution.model");
+const Payment = require("../../models/payment");
+const StudentFee = require("../../models/studentfee");
+const mongoose = require("mongoose");
+exports.createPayment = async (
+  authenticatedInstitutionId,
+  studentFeeId,
+  amount,
+  paymentMethod,
+  transactionReference,
+  paidAt,
+) => {
+  if (
+    !authenticatedInstitutionId ||
+    !studentFeeId ||
+    amount === undefined ||
+    !paymentMethod ||
+    !paidAt
+  ) {
+    throw new InvalidRequestError();
+  }
+  let receivedTransactionReference = "No reference";
+  if (transactionReference !== undefined) {
+    receivedTransactionReference = transactionReference;
+  }
+  let retrievedInstitution;
+  try {
+    retrievedInstitution = await Institution.findById(
+      authenticatedInstitutionId,
+    );
+  } catch (error) {
+    if (error.name === "CastError") {
+      throw new InvalidRequestError();
+    }
+    throw new ServiceUnavailableError();
+  }
+  if (!retrievedInstitution) {
+    throw new ResourceUnavailableError();
+  }
+  if (retrievedInstitution.status !== "active") {
+    throw new ResourceUnavailableError();
+  }
+  let retrievedStudentFee;
+  try {
+    retrievedStudentFee = await StudentFee.findOne({
+      institutionId: authenticatedInstitutionId,
+      _id: studentFeeId,
+    });
+  } catch (error) {
+    if (error.name === "CastError") {
+      throw new InvalidRequestError();
+    }
+    throw new ServiceUnavailableError();
+  }
+  if (!retrievedStudentFee) {
+    throw new ResourceUnavailableError();
+  }
+  let outstanding =
+    retrievedStudentFee.amountDue - retrievedStudentFee.amountPaid;
+  if (outstanding <= 0) {
+    throw new BadRequestError();
+  }
+  let validatedAmount = Number(amount);
+  if (!Number.isFinite(validatedAmount)) {
+    throw new BadRequestError();
+  }
+  if (validatedAmount <= 0) {
+    throw new BadRequestError();
+  }
+  if (validatedAmount > outstanding) {
+    throw new BadRequestError();
+  }
+  const session = await mongoose.startSession();
+  session.startTransaction();
+  let createdPayment;
+  try {
+    try {
+      createdPayment = new Payment({
+        institutionId: authenticatedInstitutionId,
+        studentFeeId: studentFeeId,
+        studentId: retrievedStudentFee.studentId,
+        amount: validatedAmount,
+        paymentMethod: paymentMethod,
+        transactionReference: receivedTransactionReference,
+        paidAt: paidAt,
+        status: "completed",
+      });
+      await createdPayment.save({ session: session });
+    } catch (error) {
+      if (error.name === "CastError") {
+        throw new InvalidRequestError();
+      }
+      if (error.name === "ValidationError") {
+        throw new BadRequestError();
+      }
+      if (error.code === 11000) {
+        throw new ConflictError();
+      }
+      throw new ServiceUnavailableError();
+    }
+    let updatedStudentFee;
+    let amountPaid = retrievedStudentFee.amountPaid + validatedAmount;
+    let status;
+    const currentDate = new Date();
+    if (amountPaid === retrievedStudentFee.amountDue) {
+      status = "paid";
+    } else if (currentDate > retrievedStudentFee.dueDate) {
+      status = "overdue";
+    } else {
+      status = "pending";
+    }
+    try {
+      updatedStudentFee = await StudentFee.findOneAndUpdate(
+        {
+          institutionId: authenticatedInstitutionId,
+          studentId: retrievedStudentFee.studentId,
+          _id: studentFeeId,
+          amountDue: retrievedStudentFee.amountDue,
+          amountPaid: retrievedStudentFee.amountPaid,
+        },
+        {
+          $set: {
+            amountPaid: amountPaid,
+            status: status,
+          },
+        },
+        { session, new: true, runValidators: true },
+      );
+    } catch (error) {
+      if (error.name === "CastError") {
+        throw new InvalidRequestError();
+      }
+      if (error.code === 11000) {
+        throw new ConflictError();
+      }
+      if (error.name === "ValidationError") {
+        throw new BadRequestError();
+      }
+      throw new ServiceUnavailableError();
+    }
+    if (!updatedStudentFee) {
+      throw new BadRequestError();
+    }
+    await session.commitTransaction();
+  } catch (error) {
+    await session.abortTransaction();
+    throw error;
+  } finally {
+    session.endSession();
+  }
+  return createdPayment;
+};

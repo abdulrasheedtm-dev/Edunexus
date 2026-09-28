@@ -105,7 +105,6 @@ exports.getTrusteduserContext = async (userId) => {
     throw new UnauthorizedError();
   }
   let userContextData;
-  const institutionIdregex = /^INS-[A-Z0-9]{8}$/;
   const allowedRoles = [
     "owner",
     "principal",
@@ -122,10 +121,7 @@ exports.getTrusteduserContext = async (userId) => {
   if (!userContextData) {
     throw new UnauthorizedError();
   }
-  if (
-    typeof userContextData.institutionId !== "string" ||
-    !institutionIdregex.test(userContextData.institutionId)
-  ) {
+  if (!userContextData.institutionId) {
     throw new UnauthorizedError();
   }
   if (!allowedRoles.includes(userContextData.role)) {

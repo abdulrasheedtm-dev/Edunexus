@@ -3,7 +3,7 @@ const ServiceUnavailableError = require("../../errors/serviceerror");
 const InvalidRequestError = require("../../errors/invalidrequest");
 const BadRequestError = require("../../errors/badrequest");
 const ConflictError = require("../../errors/conflicterror");
-exports.createInstitution = async (data) => {
+exports.createInstitution = async (data, session) => {
   if (!data) {
     throw new InvalidRequestError();
   }
@@ -20,14 +20,14 @@ exports.createInstitution = async (data) => {
     throw new ConflictError();
   }
   try {
-    savedData = await new Institution({
+    savedData = new Institution({
       institutionCode: data.institutionCode,
       name: data.name,
       email: data.email,
       phone: data.phone,
       status: "active",
     });
-    await savedData.save();
+    await savedData.save({ session });
   } catch (error) {
     if (error.name === "ValidationError") {
       throw new BadRequestError();

@@ -11,6 +11,11 @@ const userSchema = new mongoose.Schema(
       ref: "Institution",
       required: [true, "institutionId is required"],
     },
+    name: {
+      type: String,
+      required: [true, "Name is required"],
+      trim: true,
+    },
     email: {
       type: String,
       required: [true, "Email is required"],
@@ -53,6 +58,10 @@ userSchema.index(
     institutionalId: 1,
   },
   { unique: true },
+);
+userSchema.index(
+  { institutionId: 1 },
+  { unique: true, partialFilterExpression: { role: "owner" } },
 );
 const userModel = mongoose.model("User", userSchema);
 module.exports = userModel;

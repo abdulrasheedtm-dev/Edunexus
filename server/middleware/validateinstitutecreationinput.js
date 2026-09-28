@@ -6,7 +6,7 @@ const instituteCreationValidator = [
     .trim()
     .notEmpty()
     .withMessage("InstituteCode should not be empty ")
-    .matches(/^[A-Z0-9]+$/)
+    .matches(/^[A-Z]{3,4}-\d{4}$/)
     .withMessage("InstituteCode should only contain letters and numbers"),
   body("name")
     .isString()

@@ -11,10 +11,6 @@ const teacherSchema = new mongoose.Schema(
       ref: "User",
       required: [true, "User Id is required"],
     },
-    name: {
-      type: String,
-      required: [true, "Name is required"],
-    },
     dateOfBirth: {
       type: Date,
       required: [true, "Date Of Birth is required"],

@@ -1,6 +1,7 @@
 const { body } = require("express-validator");
 const newPasswordValidator = [
   body("newPassword")
+    .isString()
     .isLength({ min: 8 })
     .withMessage("Password should be 8 characters long")
     .matches(/[A-Z]/)

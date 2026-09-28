@@ -4,15 +4,15 @@ const PERMISSIONS = {
     CREATE: "student.create",
     UPDATE: "student.update",
   },
+  USER: {
+    READ: "user.read",
+    CREATE: "user.create",
+    UPDATE: "user.update",
+  },
   TEACHER: {
     READ: "teacher.read",
     CREATE: "teacher.create",
     UPDATE: "teacher.update",
-  },
-  STAFF: {
-    READ: "staff.read",
-    CREATE: "staff.create",
-    UPDATE: "staff.update",
   },
   MARKS: {
     READ: "marks.read",
@@ -73,18 +73,10 @@ const PERMISSIONS = {
     CREATE: "payment.create",
     UPDATE: "payment.update",
   },
-  RECEIPT: {
-    READ: "receipt.read",
-    CREATE: "receipt.create",
-  },
   NOTICE: {
     READ: "notice.read",
     CREATE: "notice.create",
     UPDATE: "notice.update",
-  },
-  ROLE: {
-    READ: "role.read",
-    ASSIGN: "role.assign",
   },
   AUDIT: {
     READ: "audit.read",

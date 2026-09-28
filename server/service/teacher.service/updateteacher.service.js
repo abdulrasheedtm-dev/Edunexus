@@ -13,7 +13,6 @@ exports.updateTeacher = async (
     throw new InvalidRequestError();
   }
   let allowedFields = [
-    "name",
     "dateOfBirth",
     "contactInformation",
     "qualification",

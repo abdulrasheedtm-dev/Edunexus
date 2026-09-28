@@ -8,10 +8,14 @@ const connectDB = require("./config/databaseConfig");
 const { redisconnect } = require("./config/redisconfig");
 const errorhandler = require("./errors/errorhandler");
 const passwordRouter = require("./routes/newpassword.route");
+const onboardingRouter = require("./routes/onboarding.route");
+const userRouter = require("./routes/user.route");
 app.use(express.json());
 app.use("/api/v1", healthrouter);
 app.use("/api/v1/auth", authrouter);
 app.use("/api/v1", passwordRouter);
+app.use("/api/v1/init", onboardingRouter);
+app.use("/api/v1", userRouter);
 app.use(errorhandler);
 async function startServer() {
   try {

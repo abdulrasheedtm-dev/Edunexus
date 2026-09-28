@@ -9,3 +9,4 @@ const getAuthenticatedUserContext = async (req, res, next) => {
   req.userContext = userContext;
   next();
 };
+module.exports = getAuthenticatedUserContext;

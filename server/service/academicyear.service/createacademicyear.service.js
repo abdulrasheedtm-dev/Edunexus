@@ -59,6 +59,7 @@ exports.createAcademicYear = async (data, authenticatedInstitutionId) => {
   try {
     createdAcademicYear = await new AcademicYear({
       institutionId: authenticatedInstitutionId,
+      label: data.label,
       startDate: data.startDate,
       endDate: data.endDate,
       status: "active",

@@ -1,15 +1,6 @@
 const { body, validationResult } = require("express-validator");
 const InvalidRequestError = require("../errors/invalidrequest");
 const validateTeacherCredentials = [
-  body("name")
-    .isString()
-    .trim()
-    .notEmpty()
-    .withMessage("Name cannot be empty.")
-    .matches(/^[\p{L}\p{N}\s&.,'()\-\/]+$/u)
-    .withMessage(
-      "Please enter a valid name using only letters, numbers, spaces, and standard punctuation (&, ., ', -, /).",
-    ),
   body("dateOfBirth")
     .isISO8601()
     .notEmpty()
