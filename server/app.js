@@ -10,12 +10,22 @@ const errorhandler = require("./errors/errorhandler");
 const passwordRouter = require("./routes/newpassword.route");
 const onboardingRouter = require("./routes/onboarding.route");
 const userRouter = require("./routes/user.route");
+const academicYearRouter = require("./routes/academicyearroute.route");
+const refreshRouter = require("./routes/refresh.route");
+const logoutRouter = require("./routes/logout.route");
+const logoutAllRouter = require("./routes/logoutall.route");
+const cookieParser = require("cookie-parser");
 app.use(express.json());
+app.use(cookieParser());
 app.use("/api/v1", healthrouter);
 app.use("/api/v1/auth", authrouter);
+app.use("/api/v1/auth", refreshRouter);
+app.use("/api/v1/auth", logoutRouter);
+app.use("/api/v1/auth", logoutAllRouter);
 app.use("/api/v1", passwordRouter);
 app.use("/api/v1/init", onboardingRouter);
 app.use("/api/v1", userRouter);
+app.use("/api/v1", academicYearRouter);
 app.use(errorhandler);
 async function startServer() {
   try {

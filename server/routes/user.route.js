@@ -15,12 +15,12 @@ const getRequiredPermission = "user.read";
 const patchRequiredPermission = "user.update";
 userRouter.post(
   "/user",
-  validateUserCredentials,
   verifyAccessToken,
   authenticatedSessionVerification,
   getAuthenticatedUserContext,
   permissionEvaluator(requiredPermission),
   roleMatrixVerification,
+  validateUserCredentials,
   createUsercontroller.createUserController,
 );
 userRouter.get(

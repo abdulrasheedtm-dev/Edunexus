@@ -762,3 +762,29 @@ exports.logoutAllDevices = async (userId) => {
   }
   return true;
 };
+exports.refreshAuthenticationOrchestration = async (
+  validatedRefreshSession,
+) => {
+  if (!validatedRefreshSession) {
+    throw new UnauthorizedError();
+  }
+  const authenticatedUserId = validatedRefreshSession.userId;
+  const trustedUserContext =
+    await authorizationService.getTrusteduserContext(authenticatedUserId);
+  const authenticatedInstitutionId = trustedUserContext.institutionId;
+  const accessTokenData = {
+    userId: validatedRefreshSession.userId,
+    institutionId: authenticatedInstitutionId,
+    authVersion: validatedRefreshSession.authVersion,
+    sessionId: validatedRefreshSession.sessionId,
+  };
+  const newAccessToken = await exports.generateaccesstoken(accessTokenData);
+  const rotatedrefreshToken = await exports.rotateRefreshToken(
+    validatedRefreshSession,
+  );
+  const accessRefreshToken = {
+    accessToken: newAccessToken,
+    refreshToken: rotatedrefreshToken,
+  };
+  return accessRefreshToken;
+};

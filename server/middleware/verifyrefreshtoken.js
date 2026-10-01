@@ -1,17 +1,13 @@
 const authService = require("../service/auth.service");
 const UnauthorizedError = require("../errors/unauthorizederror");
 const verifyRefreshToken = (req, res, next) => {
-  const authheaders = req.headers["authorization"];
-  if (!authheaders || !authheaders.startsWith("Bearer ")) {
+  const refreshToken = req.cookies?.refreshToken;
+  if (!refreshToken) {
     throw new UnauthorizedError();
   }
-  const refreshtoken = authheaders.split(" ")[1];
-  if (!refreshtoken) {
-    throw new UnauthorizedError();
-  }
-  const verifiedRefreshToken = authService.verifyrefreshtoken(refreshtoken);
+  const verifiedRefreshToken = authService.verifyrefreshtoken(refreshToken);
   req.verifiedRefreshToken = verifiedRefreshToken;
-  req.rawRefreshToken = refreshtoken;
+  req.rawRefreshToken = refreshToken;
   next();
 };
 module.exports = verifyRefreshToken;

@@ -235,7 +235,7 @@ exports.scopeContextResolution = async (
       institutionId: authenticatedInstitutionId,
       role: role,
       scope: {
-        departmentId: retrievedHodDepartment._id,
+        departmentId: retrievedHodDepartment._id.toString(),
       },
     };
     return scopeContext;
@@ -265,9 +265,9 @@ exports.scopeContextResolution = async (
     }
     let assignments = retrievedTeacherAssignment.map((assignment) => {
       let context = {
-        classId: assignment.classId,
-        subjectId: assignment.subjectId,
-        academicYearId: assignment.academicYearId,
+        classId: assignment.classId.toString(),
+        subjectId: assignment.subjectId.toString(),
+        academicYearId: assignment.academicYearId.toString(),
       };
       return context;
     });
@@ -285,67 +285,52 @@ exports.scopeAuthorization = (
   authenticatedScopeContext,
   targetScopeContext,
 ) => {
-  if (!authenticatedScopeContext || !targetScopeContext) {
+  if (
+    !authenticatedScopeContext ||
+    !targetScopeContext ||
+    !authenticatedScopeContext.institutionId ||
+    !authenticatedScopeContext.scope ||
+    !targetScopeContext.institutionId ||
+    !targetScopeContext.scope
+  ) {
     throw new InvalidRequestError();
   }
-  if (authenticatedScopeContext.role === "owner") {
+  if (targetScopeContext.scope === "Institution") {
     if (
-      authenticatedScopeContext.institutionId !==
-      targetScopeContext.institutionId
+      targetScopeContext.institutionId !==
+      authenticatedScopeContext.institutionId
     ) {
       throw new ForbiddenError();
     }
     return true;
   }
-  if (authenticatedScopeContext.role === "principal") {
+  if (targetScopeContext.scope === "Department") {
     if (
-      authenticatedScopeContext.institutionId !==
-      targetScopeContext.institutionId
+      targetScopeContext.institutionId !==
+        authenticatedScopeContext.institutionId ||
+      targetScopeContext.departmentId !==
+        authenticatedScopeContext.scope.departmentId
     ) {
       throw new ForbiddenError();
     }
     return true;
   }
-  if (authenticatedScopeContext.role === "accountant") {
+  if (targetScopeContext.scope === "TeacherAssignment") {
     if (
-      authenticatedScopeContext.institutionId !==
-      targetScopeContext.institutionId
+      targetScopeContext.institutionId ===
+      authenticatedScopeContext.institutionId
     ) {
-      throw new ForbiddenError();
+      const isWithInScope = authenticatedScopeContext.scope.some(
+        (fields) =>
+          fields.classId === targetScopeContext.classId &&
+          fields.subjectId === targetScopeContext.subjectId &&
+          fields.academicYearId === targetScopeContext.academicYearId,
+      );
+      if (!isWithInScope) {
+        throw new ForbiddenError();
+      }
+      return true;
     }
-    return true;
   }
-  if (authenticatedScopeContext.role === "admin") {
-    if (
-      authenticatedScopeContext.institutionId !==
-      targetScopeContext.institutionId
-    ) {
-      throw new ForbiddenError();
-    }
-    return true;
-  }
-  if (authenticatedScopeContext.role === "hod") {
-    if (
-      authenticatedScopeContext.institutionId !==
-        targetScopeContext.institutionId ||
-      authenticatedScopeContext.scope.departmentId !==
-        targetScopeContext.departmentId
-    ) {
-      throw new ForbiddenError();
-    }
-    return true;
-  }
-  if (authenticatedScopeContext.role === "teacher") {
-    const isWithinScope = authenticatedScopeContext.scope.some(
-      (fields) =>
-        fields.classId === targetScopeContext.classId &&
-        fields.subjectId === targetScopeContext.subjectId &&
-        fields.academicYearId === targetScopeContext.academicYearId,
-    );
-    if (!isWithinScope) {
-      throw new ForbiddenError();
-    }
-    return true;
-  }
-  throw new InvalidRequestError();
+  throw new ForbiddenError();
 };
