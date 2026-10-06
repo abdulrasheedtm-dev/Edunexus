@@ -11,6 +11,7 @@ const passwordRouter = require("./routes/newpassword.route");
 const onboardingRouter = require("./routes/onboarding.route");
 const userRouter = require("./routes/user.route");
 const academicYearRouter = require("./routes/academicyearroute.route");
+const assessmentRouter = require("./routes/assessmentroute.route");
 const refreshRouter = require("./routes/refresh.route");
 const logoutRouter = require("./routes/logout.route");
 const logoutAllRouter = require("./routes/logoutall.route");
@@ -26,6 +27,7 @@ app.use("/api/v1", passwordRouter);
 app.use("/api/v1/init", onboardingRouter);
 app.use("/api/v1", userRouter);
 app.use("/api/v1", academicYearRouter);
+app.use("/api/v1", assessmentRouter);
 app.use(errorhandler);
 async function startServer() {
   try {

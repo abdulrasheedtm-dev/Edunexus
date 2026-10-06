@@ -5,7 +5,6 @@ const Attendance = require("../../models/attendance");
 const User = require("../../models/user.model");
 const Institution = require("../../models/institution.model");
 const BadRequestError = require("../../errors/badrequest");
-const TeacherAssignment = require("../../models/teacherassignment");
 exports.changeAttendanceStatus = async (
   authenticatedInstitutionId,
   authenticatedUserId,
@@ -75,25 +74,6 @@ exports.changeAttendanceStatus = async (
     throw new ServiceUnavailableError();
   }
   if (!retrievedAttendance) {
-    throw new ResourceUnavailableError();
-  }
-  let retrievedTeacherAssignment;
-  try {
-    retrievedTeacherAssignment = await TeacherAssignment.findOne({
-      institutionId: authenticatedInstitutionId,
-      classId: retrievedAttendance.classId,
-      subjectId: retrievedAttendance.subjectId,
-      academicYearId: retrievedAttendance.academicYearId,
-      status: "active",
-      teacherId: authenticatedUserId,
-    });
-  } catch (error) {
-    if (error.name === "CastError") {
-      throw new InvalidRequestError();
-    }
-    throw new ServiceUnavailableError();
-  }
-  if (!retrievedTeacherAssignment) {
     throw new ResourceUnavailableError();
   }
   let updatedAttendance;

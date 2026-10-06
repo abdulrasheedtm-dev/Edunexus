@@ -12,7 +12,6 @@ const AcademicYear = require("../../models/academicyear");
 const Attendance = require("../../models/attendance");
 const StudentEnrollment = require("../../models/studentenrollment");
 const DepartmentSubject = require("../../models/departmentsubject");
-const TeacherAssignment = require("../../models/teacherassignment");
 exports.createAttendance = async (
   authenticatedInstitutionId,
   targetStudentId,
@@ -29,6 +28,14 @@ exports.createAttendance = async (
     !data.attendanceDate ||
     !data.status ||
     !authenticatedUserId
+  ) {
+    throw new InvalidRequestError();
+  }
+  if (
+    data.status !== "present" &&
+    data.status !== "absent" &&
+    data.status !== "late" &&
+    data.status !== "excused"
   ) {
     throw new InvalidRequestError();
   }
@@ -175,25 +182,6 @@ exports.createAttendance = async (
     throw new ResourceUnavailableError();
   }
   if (retrievedDepartmentSubject.status !== "active") {
-    throw new ResourceUnavailableError();
-  }
-  let retrievedTeacherAssignment;
-  try {
-    retrievedTeacherAssignment = await TeacherAssignment.findOne({
-      institutionId: authenticatedInstitutionId,
-      classId: data.classId,
-      subjectId: data.subjectId,
-      academicYearId: data.academicYearId,
-      status: "active",
-      teacherId: authenticatedUserId,
-    });
-  } catch (error) {
-    if (error.name === "CastError") {
-      throw new InvalidRequestError();
-    }
-    throw new ServiceUnavailableError();
-  }
-  if (!retrievedTeacherAssignment) {
     throw new ResourceUnavailableError();
   }
   let checkExistingRecord;

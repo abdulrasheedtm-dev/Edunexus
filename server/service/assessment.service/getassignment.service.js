@@ -3,8 +3,8 @@ const InvalidRequestError = require("../../errors/invalidrequest");
 const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
 const Institution = require("../../models/institution.model");
 const Assessment = require("../../models/assessment");
-exports.getAssessment = async (authenticatedInstitutionId, assessmentId) => {
-  if (!authenticatedInstitutionId || !assessmentId) {
+exports.getAssessment = async (authenticatedInstitutionId) => {
+  if (!authenticatedInstitutionId) {
     throw new InvalidRequestError();
   }
   let retrievedInstitution;
@@ -26,18 +26,28 @@ exports.getAssessment = async (authenticatedInstitutionId, assessmentId) => {
   }
   let retrievedAssessment;
   try {
-    retrievedAssessment = await Assessment.findOne({
+    retrievedAssessment = await Assessment.find({
       institutionId: authenticatedInstitutionId,
-      _id: assessmentId,
-    });
+    })
+      .populate("classId", "name")
+      .populate("subjectId", "subjectCode name")
+      .populate("academicYearId", "label");
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
     }
     throw new ServiceUnavailableError();
   }
-  if (!retrievedAssessment) {
-    throw new ResourceUnavailableError();
-  }
-  return retrievedAssessment;
+  const assessmentData = retrievedAssessment.map((assessment) => ({
+    className: assessment.classId.name,
+    subjectCode: assessment.subjectId.subjectCode,
+    subjectName: assessment.subjectId.name,
+    academicYear: assessment.academicYearId.label,
+    title: assessment.title,
+    assessmentType: assessment.assessmentType,
+    assessmentDate: assessment.assessmentDate,
+    maximumMark: assessment.maximumMark,
+    status: assessment.status,
+  }));
+  return assessmentData;
 };
