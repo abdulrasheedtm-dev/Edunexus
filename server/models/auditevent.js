@@ -2,15 +2,22 @@ const mongoose = require("mongoose");
 const auditEventSchema = new mongoose.Schema(
   {
     actor: {
-      userId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-        required: [true, "User ID is required"],
+      type: String,
+      enum: ["user", "system"],
+      required: [true, "Actor is required"],
+    },
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: function () {
+        return this.actor === "user";
       },
-      role: {
-        type: String,
-        enum: ["owner", "principal", "admin", "hod", "teacher", "accountant"],
-        required: [true, "Role is required"],
+    },
+    role: {
+      type: String,
+      enum: ["owner", "principal", "admin", "accountant", "hod", "teacher"],
+      required: function () {
+        return this.actor === "user";
       },
     },
     institutionId: {
@@ -25,11 +32,9 @@ const auditEventSchema = new mongoose.Schema(
     resource: {
       resourceType: {
         type: String,
-        required: [true, "Resource Type is required"],
       },
       resourceId: {
         type: mongoose.Schema.Types.ObjectId,
-        required: [true, "Resource ID is required"],
       },
     },
     changes: {
@@ -57,7 +62,7 @@ auditEventSchema.index({
 });
 auditEventSchema.index({
   institutionId: 1,
-  "actor.userId": 1,
+  userId: 1,
   createdAt: -1,
 });
 auditEventSchema.index({

@@ -13,15 +13,58 @@ exports.queryAuditEvents = async (authenticatedInstitutionId, data) => {
   let skip;
   if (data) {
     if (data.actor) {
-      if (data.actor.userId) query.actor.userId = data.actor.userId;
-      if (data.actor.role) query.actor.role = data.actor.role;
+      if (data.actor === "user") {
+        query.actor = data.actor;
+      } else if (data.actor === "system") {
+        query.actor = data.actor;
+      } else {
+        throw new InvalidRequestError();
+      }
     }
-    if (data.action) query.action = data.action;
+    if (data.userId) {
+      if (data.userId === null || data.userId === undefined) {
+        throw new BadRequestError();
+      }
+      query.userId = data.userId;
+    }
+    if (data.role) {
+      if (data.role === null || data.role === undefined) {
+        throw new BadRequestError();
+      }
+      query.role = data.role;
+    }
+    if (data.action) {
+      if (data.action === null || data.action === undefined) {
+        throw new BadRequestError();
+      }
+      query.action = data.action;
+    }
     if (data.resource) {
-      if (data.resource.resourceType)
-        query.resource.resourceType = data.resource.resourceType;
-      if (data.resource.resourceId)
-        query.resource.resourceId = data.resource.resourceId;
+      if (data.resource.resourceType) {
+        if (
+          data.resource.resourceType === null ||
+          data.resource.resourceType === undefined
+        ) {
+          throw new BadRequestError();
+        }
+        query.resource = {
+          resourceType: data.resource.resourceType,
+        };
+      }
+    }
+    if (data.resource) {
+      if (data.resource.resourceId) {
+        if (
+          data.resource.resourceId === null ||
+          data.resource.resourceId === undefined
+        ) {
+          throw new BadRequestError();
+        }
+        query.resource = {
+          ...query.resource,
+          resourceId: data.resource.resourceId,
+        };
+      }
     }
     if (data.from || data.to) {
       query.createdAt = {};
@@ -30,6 +73,7 @@ exports.queryAuditEvents = async (authenticatedInstitutionId, data) => {
       if (data.from) {
         fromDate = new Date(data.from);
         if (fromDate instanceof Date && !isNaN(fromDate.getTime())) {
+          fromDate.setHours(0, 0, 0, 0);
           query.createdAt.$gte = fromDate;
         } else {
           throw new BadRequestError();

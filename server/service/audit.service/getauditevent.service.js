@@ -8,7 +8,10 @@ exports.getAuditEvent = async (auditEventId, authenticatedInstitutionId) => {
   }
   let retrievedAuditEvent;
   try {
-    retrievedAuditEvent = await auditEvent.findById(auditEventId);
+    retrievedAuditEvent = await auditEvent.findOne({
+      _id: auditEventId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -16,11 +19,6 @@ exports.getAuditEvent = async (auditEventId, authenticatedInstitutionId) => {
     throw new ServiceUnavailableError();
   }
   if (!retrievedAuditEvent) {
-    throw new ResourceUnavailableError();
-  }
-  if (
-    retrievedAuditEvent.institutionId.toString() !== authenticatedInstitutionId
-  ) {
     throw new ResourceUnavailableError();
   }
   return retrievedAuditEvent;

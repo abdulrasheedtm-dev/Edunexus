@@ -6,39 +6,45 @@ const ConflictError = require("../../errors/conflicterror");
 exports.createAuditEvent = async (auditData) => {
   if (
     !auditData ||
-    !auditData.actor ||
-    !auditData.actor.userId ||
-    !auditData.actor.role ||
     !auditData.institutionId ||
     !auditData.action ||
-    !auditData.resource ||
-    !auditData.resource.resourceType ||
-    !auditData.resource.resourceId
+    !auditData.actor
   ) {
     throw new InvalidRequestError();
   }
   let savedAuditEvent;
-  try {
-    let event;
-    event = {
-      actor: {
-        userId: auditData.actor.userId,
-        role: auditData.actor.role,
-      },
-      institutionId: auditData.institutionId,
-      action: auditData.action,
-      resource: {
-        resourceType: auditData.resource.resourceType,
-        resourceId: auditData.resource.resourceId,
-      },
-      reason: auditData.reason,
-    };
-    if (auditData.changes) {
-      event.changes = {
-        before: auditData.changes.before,
-        after: auditData.changes.after,
-      };
+  let event = {};
+  if (auditData.actor === "user") {
+    if (!auditData.userId || !auditData.role) {
+      throw new InvalidRequestError();
     }
+    event.actor = auditData.actor;
+    event.userId = auditData.userId;
+    event.role = auditData.role;
+  } else if (auditData.actor === "system") {
+    event.actor = auditData.actor;
+  } else {
+    throw new InvalidRequestError();
+  }
+  if (auditData.resource) {
+    if (!auditData.resource.resourceType || !auditData.resource.resourceId) {
+      throw new InvalidRequestError();
+    }
+    event.resource = {
+      resourceType: auditData.resource.resourceType,
+      resourceId: auditData.resource.resourceId,
+    };
+  }
+  event.institutionId = auditData.institutionId;
+  event.action = auditData.action;
+  event.reason = auditData.reason;
+  if (auditData.changes) {
+    event.changes = {
+      before: auditData.changes.before,
+      after: auditData.changes.after,
+    };
+  }
+  try {
     savedAuditEvent = new auditEvent(event);
     await savedAuditEvent.save();
   } catch (error) {
