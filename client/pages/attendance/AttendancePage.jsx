@@ -145,6 +145,10 @@ export function AttendancePage() {
     }
     return allSubjects.filter((s) => s.status === "active");
   }, [allSubjects, selectedClassId, role, teacherAssignments]);
+  const selectedSubject = useMemo(
+    () => allSubjects.find((s) => s.subjectId === selectedSubjectId) || null,
+    [allSubjects, selectedSubjectId],
+  );
   const students = useSelector(selectClassStudents(selectedClassId));
   const records = useSelector(
     selectAttendanceRecords(selectedClassId, selectedSubjectId, selectedDate),
@@ -163,6 +167,7 @@ export function AttendancePage() {
       fetchAttendance({
         classId: selectedClassId,
         subjectId: selectedSubjectId,
+        subjectCode: selectedSubject?.subjectCode || "",
         academicYearId: activeYear?.academicYearId || "",
         date: selectedDate,
       }),
@@ -176,6 +181,7 @@ export function AttendancePage() {
         studentId,
         classId: selectedClassId,
         subjectId: selectedSubjectId,
+        subjectCode: selectedSubject?.subjectCode || "",
         academicYearId: activeYear?.academicYearId || "",
         date: selectedDate,
         status,
@@ -189,6 +195,7 @@ export function AttendancePage() {
           studentId: student.studentId,
           classId: selectedClassId,
           subjectId: selectedSubjectId,
+          subjectCode: selectedSubject?.subjectCode || "",
           academicYearId: activeYear?.academicYearId || "",
           date: selectedDate,
           status: "present",
@@ -212,7 +219,7 @@ export function AttendancePage() {
   }));
   const subjectOptions = availableSubjects.map((s) => ({
     value: s.subjectId,
-    label: s.name,
+    label: s.subjectCode ? `${s.name} (${s.subjectCode})` : s.name,
   }));
   return (
     <div>

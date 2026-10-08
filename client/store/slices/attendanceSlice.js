@@ -19,6 +19,7 @@ let mockAttendance = [
     studentId: "st_001",
     classId: "c_001",
     subjectId: "s_001",
+    subjectCode: "PHY",
     academicYearId: "ay_003",
     attendanceDate: new Date().toISOString().split("T")[0],
     status: "present",
@@ -29,6 +30,7 @@ let mockAttendance = [
     studentId: "st_002",
     classId: "c_001",
     subjectId: "s_001",
+    subjectCode: "PHY",
     academicYearId: "ay_003",
     attendanceDate: new Date().toISOString().split("T")[0],
     status: "absent",
@@ -39,6 +41,7 @@ let mockAttendance = [
     studentId: "st_002",
     classId: "c_002",
     subjectId: "s_001",
+    subjectCode: "PHY",
     academicYearId: "ay_003",
     attendanceDate: new Date().toISOString().split("T")[0],
     status: "present",
@@ -49,6 +52,7 @@ let mockAttendance = [
     studentId: "st_003",
     classId: "c_002",
     subjectId: "s_001",
+    subjectCode: "PHY",
     academicYearId: "ay_003",
     attendanceDate: new Date().toISOString().split("T")[0],
     status: "late",
@@ -78,7 +82,10 @@ export const fetchClassStudents = createAsyncThunk(
 );
 export const fetchAttendance = createAsyncThunk(
   "attendance/fetchAttendance",
-  async ({ classId, subjectId, academicYearId, date }, { rejectWithValue }) => {
+  async (
+    { classId, subjectId, subjectCode, academicYearId, date },
+    { rejectWithValue },
+  ) => {
     try {
       if (MOCK_MODE) {
         const records = mockAttendance.filter(
@@ -96,7 +103,7 @@ export const fetchAttendance = createAsyncThunk(
         );
       }
       const records = await api.get(
-        `/attendance?classId=${classId}&subjectId=${subjectId}&academicYearId=${academicYearId}&date=${date}`,
+        `/attendance?classId=${classId}&subjectCode=${subjectCode}&academicYearId=${academicYearId}&date=${date}`,
       );
       return { classId, subjectId, academicYearId, date, records };
     } catch (err) {
@@ -110,7 +117,15 @@ export const fetchAttendance = createAsyncThunk(
 export const markAttendance = createAsyncThunk(
   "attendance/mark",
   async (
-    { studentId, classId, subjectId, academicYearId, date, status },
+    {
+      studentId,
+      classId,
+      subjectId,
+      subjectCode,
+      academicYearId,
+      date,
+      status,
+    },
     { rejectWithValue },
   ) => {
     try {
@@ -136,6 +151,7 @@ export const markAttendance = createAsyncThunk(
             studentId,
             classId,
             subjectId,
+            subjectCode,
             academicYearId,
             attendanceDate: date,
             status,
@@ -149,6 +165,7 @@ export const markAttendance = createAsyncThunk(
         studentId,
         classId,
         subjectId,
+        subjectCode,
         academicYearId,
         date,
         status,

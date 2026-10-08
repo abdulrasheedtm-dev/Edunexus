@@ -24,7 +24,7 @@ import { StudentsPage } from "../pages/students/StudentsPage";
 import { TeachersPage } from "../pages/teachers/TeachersPage";
 import { AttendancePage } from "../pages/attendance/AttendancePage";
 import { AssessmentsPage } from "../pages/assessments/AssessmentsPage";
-// import { AuditPage }         from "../pages/audit/AuditPage";
+import { AuditPage } from "../pages/audit/Auditpage";
 function GuestGuard() {
   const isLoggedIn = useSelector(selectIsLoggedIn);
   const mustChangePassword = useSelector(selectMustChangePwd);
@@ -65,14 +65,7 @@ export function AppRouter() {
           <Route path="/teachers" element={<TeachersPage />} />
           <Route path="/attendance" element={<AttendancePage />} />
           <Route path="/assessments" element={<AssessmentsPage />} />
-          <Route
-            path="/audit"
-            element={
-              <div className="f-sans p-4" style={{ color: "#3A4F63" }}>
-                Audit Log — coming soon
-              </div>
-            }
-          />
+          <Route path="/audit" element={<AuditPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>

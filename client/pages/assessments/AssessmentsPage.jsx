@@ -119,7 +119,10 @@ export function AssessmentsPage() {
     .map((c) => ({ value: c.classId, label: c.name }));
   const subjectOptions = subjects
     .filter((s) => s.status === "active")
-    .map((s) => ({ value: s.subjectId, label: s.name }));
+    .map((s) => ({
+      value: s.subjectId,
+      label: s.subjectCode ? `${s.name} (${s.subjectCode})` : s.name,
+    }));
   const yearOptions = years.map((y) => ({
     value: y.academicYearId,
     label: y.label + (y.status === "active" ? " (active)" : ""),
@@ -159,6 +162,7 @@ export function AssessmentsPage() {
         ...form,
         maximumMark: Number(form.maximumMark),
         className: cls?.name || "",
+        subjectCode: subject?.subjectCode || "",
         subjectName: subject?.name || "",
         academicYearLabel: year?.label || "",
       }),
@@ -193,6 +197,7 @@ export function AssessmentsPage() {
         ...form,
         maximumMark: Number(form.maximumMark),
         className: cls?.name || selected.className,
+        subjectCode: subject?.subjectCode || selected.subjectCode || "",
         subjectName: subject?.name || selected.subjectName,
         academicYearLabel: year?.label || selected.academicYearLabel,
       }),
@@ -670,7 +675,12 @@ export function AssessmentsPage() {
           <FormSection>
             {[
               { label: "Class", value: selected.className },
-              { label: "Subject", value: selected.subjectName },
+              {
+                label: "Subject",
+                value: selected.subjectCode
+                  ? `${selected.subjectName} (${selected.subjectCode})`
+                  : selected.subjectName,
+              },
               { label: "Academic year", value: selected.academicYearLabel },
               { label: "Type", value: TYPE_LABELS[selected.assessmentType] },
               {
