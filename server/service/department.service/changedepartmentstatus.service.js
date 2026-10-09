@@ -10,7 +10,10 @@ exports.changeDepartmentStatus = async (data, authenticatedInstitutionId) => {
   }
   let retrievedDepartment;
   try {
-    retrievedDepartment = await Department.findById(data._id);
+    retrievedDepartment = await Department.findOne({
+      _id: data.departmentId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -20,16 +23,11 @@ exports.changeDepartmentStatus = async (data, authenticatedInstitutionId) => {
   if (!retrievedDepartment) {
     throw new ResourceUnavailableError();
   }
-  if (
-    retrievedDepartment.institutionId.toString() !== authenticatedInstitutionId
-  ) {
-    throw new ResourceUnavailableError();
-  }
   if (data.status === "active" || data.status === "inactive") {
     let updatedDepartment;
     try {
-      updatedDepartment = await Department.findByIdAndUpdate(
-        data._id,
+      updatedDepartment = await Department.findOneAndUpdate(
+        { _id: data.departmentId, institutionId: authenticatedInstitutionId },
         {
           $set: {
             status: data.status,
@@ -43,6 +41,9 @@ exports.changeDepartmentStatus = async (data, authenticatedInstitutionId) => {
       }
       if (error.code === 11000) {
         throw new ConflictError();
+      }
+      if (error.name === "CastError") {
+        throw new InvalidRequestError();
       }
       throw new ServiceUnavailableError();
     }

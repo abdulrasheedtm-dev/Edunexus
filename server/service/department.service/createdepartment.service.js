@@ -22,7 +22,9 @@ exports.createDepartment = async (data, authenticatedInstitutionId) => {
   if (!institutionId) {
     throw new ResourceUnavailableError();
   }
-
+  if (institutionId.status !== "active") {
+    throw new ResourceUnavailableError();
+  }
   try {
     savedDepartment = await new Department({
       institutionId: authenticatedInstitutionId,

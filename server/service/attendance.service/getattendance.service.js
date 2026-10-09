@@ -174,8 +174,8 @@ exports.getAttendance = async (
   const studentAttendance = retrievedStudentEnrollment.map((records) => {
     if (transformedAttendance.has(records.studentId._id.toString())) {
       const studentCurrentState = {
-        studentId: records.studentId.institutionalId.toString(),
-        name: records.studentId.name,
+        studentId: records.studentId?.institutionalId.toString(),
+        name: records.studentId?.name,
         currentStatus: transformedAttendance.get(
           records.studentId._id.toString(),
         ),
@@ -183,8 +183,8 @@ exports.getAttendance = async (
       return studentCurrentState;
     }
     const studentCurrentState = {
-      studentId: records.studentId.institutionalId.toString(),
-      name: records.studentId.name,
+      studentId: records.studentId?.institutionalId.toString(),
+      name: records.studentId?.name,
       currentStatus: "not marked",
     };
     return studentCurrentState;

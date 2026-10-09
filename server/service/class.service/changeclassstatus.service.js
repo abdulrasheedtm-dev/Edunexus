@@ -13,7 +13,10 @@ exports.changeClassStatus = async (data, authenticatedInstitutionId) => {
   }
   let retrievedClass;
   try {
-    retrievedClass = await Class.findById(data._id);
+    retrievedClass = await Class.findOne({
+      _id: data._id,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -21,9 +24,6 @@ exports.changeClassStatus = async (data, authenticatedInstitutionId) => {
     throw new ServiceUnavailableError();
   }
   if (!retrievedClass) {
-    throw new ResourceUnavailableError();
-  }
-  if (retrievedClass.institutionId.toString() !== authenticatedInstitutionId) {
     throw new ResourceUnavailableError();
   }
   let updatedClass;

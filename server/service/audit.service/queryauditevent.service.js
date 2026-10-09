@@ -10,6 +10,14 @@ exports.queryAuditEvents = async (authenticatedInstitutionId, data) => {
   let page = 1;
   let limit = 20;
   const maxLimit = 100;
+  const allowedRoles = [
+    "owner",
+    "principal",
+    "admin",
+    "accountant",
+    "hod",
+    "teacher",
+  ];
   let skip;
   if (data) {
     if (data.actor) {
@@ -28,7 +36,11 @@ exports.queryAuditEvents = async (authenticatedInstitutionId, data) => {
       query.userId = data.userId;
     }
     if (data.role) {
-      if (data.role === null || data.role === undefined) {
+      if (
+        data.role === null ||
+        data.role === undefined ||
+        !allowedRoles.includes(data.role)
+      ) {
         throw new BadRequestError();
       }
       query.role = data.role;
