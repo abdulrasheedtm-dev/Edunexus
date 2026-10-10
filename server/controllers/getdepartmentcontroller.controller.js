@@ -3,9 +3,9 @@ exports.getDepartmentController = async (req, res, next) => {
   const authenticatedInstitutionId = req.verifiedAccessToken.institutionId;
   const { page, limit, status } = req.query;
   const data = {
-    page: page,
+    page: Number(page),
     status: status,
-    limit: limit,
+    limit: Number(limit),
   };
   const retrievedDepartments = await departmentServices.getDepartment(
     authenticatedInstitutionId,

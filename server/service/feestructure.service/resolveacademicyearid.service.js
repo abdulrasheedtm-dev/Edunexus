@@ -1,0 +1,26 @@
+const AcademicYear = require("../../models/academicyear");
+const ServiceUnavailableError = require("../../errors/serviceerror");
+const InvalidRequestError = require("../../errors/invalidrequest");
+const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
+exports.resolveAcademicYearId = async (label, authenticatedInstitutionId) => {
+  if (!authenticatedInstitutionId || !label) {
+    throw new InvalidRequestError();
+  }
+  let retrievedAcademicYearId;
+  try {
+    retrievedAcademicYearId = await AcademicYear.findOne({
+      institutionId: authenticatedInstitutionId,
+      label: label,
+    }).select("_id");
+  } catch (error) {
+    if (error.name === "CastError") {
+      throw new InvalidRequestError();
+    }
+    throw new ServiceUnavailableError();
+  }
+  if (!retrievedAcademicYearId) {
+    throw new ResourceUnavailableError();
+  }
+
+  return retrievedAcademicYearId._id.toString();
+};

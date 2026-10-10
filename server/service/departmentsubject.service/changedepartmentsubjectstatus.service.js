@@ -16,9 +16,10 @@ exports.changeDepartmentSubjectStatus = async (
   }
   let retrievedDepartmentSubject;
   try {
-    retrievedDepartmentSubject = await DepartmentSubject.findById(
-      data.departmentSubjectId,
-    );
+    retrievedDepartmentSubject = await DepartmentSubject.findOne({
+      _id: data.departmentSubjectId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -26,12 +27,6 @@ exports.changeDepartmentSubjectStatus = async (
     throw new ServiceUnavailableError();
   }
   if (!retrievedDepartmentSubject) {
-    throw new ResourceUnavailableError();
-  }
-  if (
-    retrievedDepartmentSubject.institutionId.toString() !==
-    authenticatedInstitutionId
-  ) {
     throw new ResourceUnavailableError();
   }
   let updatedStatus;

@@ -13,7 +13,10 @@ exports.removeDepartmentHOD = async (
   }
   let retrievedDepartment;
   try {
-    retrievedDepartment = await Department.findById(departmentId);
+    retrievedDepartment = await Department.findOne({
+      _id: departmentId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -21,11 +24,6 @@ exports.removeDepartmentHOD = async (
     throw new ServiceUnavailableError();
   }
   if (!retrievedDepartment) {
-    throw new ResourceUnavailableError();
-  }
-  if (
-    retrievedDepartment.institutionId.toString() !== authenticatedInstitutionId
-  ) {
     throw new ResourceUnavailableError();
   }
   if (retrievedDepartment.status !== "active") {
@@ -37,7 +35,11 @@ exports.removeDepartmentHOD = async (
   let updatedDepartmentHod;
   try {
     updatedDepartmentHod = await Department.findOneAndUpdate(
-      { _id: departmentId, institutionId: authenticatedInstitutionId },
+      {
+        _id: departmentId,
+        institutionId: authenticatedInstitutionId,
+        hodUserId: retrievedDepartment.hodUserId,
+      },
       {
         $set: {
           hodUserId: null,
@@ -58,7 +60,7 @@ exports.removeDepartmentHOD = async (
     throw new ServiceUnavailableError();
   }
   if (!updatedDepartmentHod) {
-    throw new ResourceUnavailableError();
+    throw new ConflictError();
   }
   return updatedDepartmentHod;
 };

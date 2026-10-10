@@ -15,7 +15,10 @@ exports.assignDepartmentHOD = async (
   }
   let retrievedDepartment;
   try {
-    retrievedDepartment = await Department.findById(departmentId);
+    retrievedDepartment = await Department.findOne({
+      _id: departmentId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -25,17 +28,15 @@ exports.assignDepartmentHOD = async (
   if (!retrievedDepartment) {
     throw new ResourceUnavailableError();
   }
-  if (
-    retrievedDepartment.institutionId.toString() !== authenticatedInstitutionId
-  ) {
-    throw new ResourceUnavailableError();
-  }
   if (retrievedDepartment.status !== "active") {
     throw new BadRequestError();
   }
   let retrievedHodUser;
   try {
-    retrievedHodUser = await User.findById(hodUserId);
+    retrievedHodUser = await User.findOne({
+      _id: hodUserId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -43,11 +44,6 @@ exports.assignDepartmentHOD = async (
     throw new ServiceUnavailableError();
   }
   if (!retrievedHodUser) {
-    throw new ResourceUnavailableError();
-  }
-  if (
-    retrievedHodUser.institutionId.toString() !== authenticatedInstitutionId
-  ) {
     throw new ResourceUnavailableError();
   }
   if (retrievedHodUser.role !== "hod") {
@@ -77,7 +73,12 @@ exports.assignDepartmentHOD = async (
   let updatedHodUser;
   try {
     updatedHodUser = await Department.findOneAndUpdate(
-      { institutionId: authenticatedInstitutionId, _id: departmentId },
+      {
+        institutionId: authenticatedInstitutionId,
+        _id: departmentId,
+        hodUserId: null,
+        status: "active",
+      },
       {
         $set: {
           hodUserId: hodUserId,

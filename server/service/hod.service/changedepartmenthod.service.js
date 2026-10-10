@@ -15,7 +15,10 @@ exports.changeDepartmentHOD = async (
   }
   let retrievedDepartment;
   try {
-    retrievedDepartment = await Department.findById(departmentId);
+    retrievedDepartment = await Department.findOne({
+      _id: departmentId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -23,11 +26,6 @@ exports.changeDepartmentHOD = async (
     throw new ServiceUnavailableError();
   }
   if (!retrievedDepartment) {
-    throw new ResourceUnavailableError();
-  }
-  if (
-    retrievedDepartment.institutionId.toString() !== authenticatedInstitutionId
-  ) {
     throw new ResourceUnavailableError();
   }
   if (retrievedDepartment.status !== "active") {
@@ -41,7 +39,10 @@ exports.changeDepartmentHOD = async (
   }
   let retrievedHodUser;
   try {
-    retrievedHodUser = await User.findById(newHodUserId);
+    retrievedHodUser = await User.findOne({
+      _id: newHodUserId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -49,11 +50,6 @@ exports.changeDepartmentHOD = async (
     throw new ServiceUnavailableError();
   }
   if (!retrievedHodUser) {
-    throw new ResourceUnavailableError();
-  }
-  if (
-    retrievedHodUser.institutionId.toString() !== authenticatedInstitutionId
-  ) {
     throw new ResourceUnavailableError();
   }
   if (retrievedHodUser.role !== "hod") {
@@ -80,7 +76,11 @@ exports.changeDepartmentHOD = async (
   let updatedDepartmentHodUser;
   try {
     updatedDepartmentHodUser = await Department.findOneAndUpdate(
-      { _id: departmentId, institutionId: authenticatedInstitutionId },
+      {
+        _id: departmentId,
+        institutionId: authenticatedInstitutionId,
+        hodUserId: retrievedDepartment.hodUserId,
+      },
       {
         $set: {
           hodUserId: newHodUserId,
@@ -101,7 +101,7 @@ exports.changeDepartmentHOD = async (
     throw new ServiceUnavailableError();
   }
   if (!updatedDepartmentHodUser) {
-    throw new ResourceUnavailableError();
+    throw new ConflictError();
   }
   return updatedDepartmentHodUser;
 };

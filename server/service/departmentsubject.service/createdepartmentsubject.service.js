@@ -28,9 +28,15 @@ exports.createDepartmentSubject = async (data, authenticatedInstitutionId) => {
   if (!instituteId) {
     throw new ResourceUnavailableError();
   }
+  if (instituteId.status !== "active") {
+    throw new ResourceUnavailableError();
+  }
   let departmentId;
   try {
-    departmentId = await Department.findById(data.departmentId);
+    departmentId = await Department.findOne({
+      _id: data.departmentId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -40,15 +46,15 @@ exports.createDepartmentSubject = async (data, authenticatedInstitutionId) => {
   if (!departmentId) {
     throw new ResourceUnavailableError();
   }
-  if (departmentId.institutionId.toString() !== authenticatedInstitutionId) {
-    throw new ResourceUnavailableError();
-  }
   if (departmentId.status !== "active") {
     throw new ResourceUnavailableError();
   }
   let subjectId;
   try {
-    subjectId = await Subject.findById(data.subjectId);
+    subjectId = await Subject.findOne({
+      _id: data.subjectId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -56,9 +62,6 @@ exports.createDepartmentSubject = async (data, authenticatedInstitutionId) => {
     throw new ServiceUnavailableError();
   }
   if (!subjectId) {
-    throw new ResourceUnavailableError();
-  }
-  if (subjectId.institutionId.toString() !== authenticatedInstitutionId) {
     throw new ResourceUnavailableError();
   }
   if (subjectId.status !== "active") {
