@@ -31,9 +31,6 @@ exports.changeTeacherStatus = async (
   if (!retrievedUser) {
     throw new ResourceUnavailableError();
   }
-  if (retrievedUser.institutionId.toString() !== authenticatedInstitutionId) {
-    throw new ResourceUnavailableError();
-  }
   if (retrievedUser.role !== "teacher") {
     throw new ResourceUnavailableError();
   }

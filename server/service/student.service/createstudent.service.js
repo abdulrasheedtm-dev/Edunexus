@@ -2,6 +2,7 @@ const ServiceUnavailableError = require("../../errors/serviceerror");
 const InvalidRequestError = require("../../errors/invalidrequest");
 const BadRequestError = require("../../errors/badrequest");
 const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
+const generateInstitutionalId = require("../student.service/generateinstitutionalid.service");
 const ConflictError = require("../../errors/conflicterror");
 const Institution = require("../../models/institution.model");
 const Student = require("../../models/student");
@@ -23,10 +24,13 @@ exports.createStudent = async (data, authenticatedInstitutionId) => {
   if (!retrievedInstitution) {
     throw new ResourceUnavailableError();
   }
+  if (retrievedInstitution.status !== "active") {
+    throw new ResourceUnavailableError();
+  }
   let createdStudent;
   try {
     createdStudent = new Student({
-      institutionalId: data.institutionalId,
+      institutionalId: generateInstitutionalId.generateInstitutionalId(),
       institutionId: authenticatedInstitutionId,
       name: data.name,
       dateOfBirth: data.dateOfBirth,

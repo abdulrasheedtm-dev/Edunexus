@@ -30,9 +30,15 @@ exports.createStudentEnrollment = async (data, authenticatedInstitutionId) => {
   if (!institute) {
     throw new ResourceUnavailableError();
   }
+  if (institute.status !== "active") {
+    throw new ResourceUnavailableError();
+  }
   let student;
   try {
-    student = await Student.findById(data.studentId);
+    student = await Student.findOne({
+      _id: data.studentId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -42,15 +48,15 @@ exports.createStudentEnrollment = async (data, authenticatedInstitutionId) => {
   if (!student) {
     throw new ResourceUnavailableError();
   }
-  if (student.institutionId.toString() !== authenticatedInstitutionId) {
-    throw new ResourceUnavailableError();
-  }
   if (student.status !== "active") {
     throw new ResourceUnavailableError();
   }
   let studentClass;
   try {
-    studentClass = await Class.findById(data.classId);
+    studentClass = await Class.findOne({
+      _id: data.classId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -60,15 +66,15 @@ exports.createStudentEnrollment = async (data, authenticatedInstitutionId) => {
   if (!studentClass) {
     throw new ResourceUnavailableError();
   }
-  if (studentClass.institutionId.toString() !== authenticatedInstitutionId) {
-    throw new ResourceUnavailableError();
-  }
   if (studentClass.status !== "active") {
     throw new ResourceUnavailableError();
   }
   let academicYear;
   try {
-    academicYear = await AcademicYear.findById(data.academicYearId);
+    academicYear = await AcademicYear.findOne({
+      _id: data.academicYearId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -76,9 +82,6 @@ exports.createStudentEnrollment = async (data, authenticatedInstitutionId) => {
     throw new ServiceUnavailableError();
   }
   if (!academicYear) {
-    throw new ResourceUnavailableError();
-  }
-  if (academicYear.institutionId.toString() !== authenticatedInstitutionId) {
     throw new ResourceUnavailableError();
   }
   if (academicYear.status !== "active") {

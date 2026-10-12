@@ -33,9 +33,15 @@ exports.createTeacherAssignment = async (data, authenticatedInstitutionId) => {
   if (!institution) {
     throw new ResourceUnavailableError();
   }
+  if (institution.status !== "active") {
+    throw new ResourceUnavailableError();
+  }
   let teacher;
   try {
-    teacher = await User.findById(data.teacherId);
+    teacher = await User.findOne({
+      _id: data.teacherId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -45,16 +51,15 @@ exports.createTeacherAssignment = async (data, authenticatedInstitutionId) => {
   if (!teacher) {
     throw new ResourceUnavailableError();
   }
-  if (
-    teacher.institutionId.toString() !== authenticatedInstitutionId ||
-    teacher.role !== "teacher" ||
-    teacher.status !== "active"
-  ) {
+  if (teacher.role !== "teacher" || teacher.status !== "active") {
     throw new ResourceUnavailableError();
   }
   let classData;
   try {
-    classData = await Class.findById(data.classId);
+    classData = await Class.findOne({
+      _id: data.classId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -64,15 +69,15 @@ exports.createTeacherAssignment = async (data, authenticatedInstitutionId) => {
   if (!classData) {
     throw new ResourceUnavailableError();
   }
-  if (
-    classData.institutionId.toString() !== authenticatedInstitutionId ||
-    classData.status !== "active"
-  ) {
+  if (classData.status !== "active") {
     throw new ResourceUnavailableError();
   }
   let academicYear;
   try {
-    academicYear = await AcademicYear.findById(data.academicYearId);
+    academicYear = await AcademicYear.findOne({
+      _id: data.academicYearId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -82,10 +87,7 @@ exports.createTeacherAssignment = async (data, authenticatedInstitutionId) => {
   if (!academicYear) {
     throw new ResourceUnavailableError();
   }
-  if (
-    academicYear.institutionId.toString() !== authenticatedInstitutionId ||
-    academicYear.status !== "active"
-  ) {
+  if (academicYear.status !== "active") {
     throw new ResourceUnavailableError();
   }
   if (data.academicYearId.toString() !== classData.academicYearId.toString()) {
@@ -93,7 +95,10 @@ exports.createTeacherAssignment = async (data, authenticatedInstitutionId) => {
   }
   let subject;
   try {
-    subject = await Subject.findById(data.subjectId);
+    subject = await Subject.findOne({
+      _id: data.subjectId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -103,10 +108,7 @@ exports.createTeacherAssignment = async (data, authenticatedInstitutionId) => {
   if (!subject) {
     throw new ResourceUnavailableError();
   }
-  if (
-    subject.institutionId.toString() !== authenticatedInstitutionId ||
-    subject.status !== "active"
-  ) {
+  if (subject.status !== "active") {
     throw new ResourceUnavailableError();
   }
   let departmentsubject;

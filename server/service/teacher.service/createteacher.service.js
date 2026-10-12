@@ -33,7 +33,10 @@ exports.createTeacher = async (
   }
   let retrievedUser;
   try {
-    retrievedUser = await User.findById(targetUserId);
+    retrievedUser = await User.findOne({
+      _id: targetUserId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -41,9 +44,6 @@ exports.createTeacher = async (
     throw new ServiceUnavailableError();
   }
   if (!retrievedUser) {
-    throw new ResourceUnavailableError();
-  }
-  if (retrievedUser.institutionId.toString() !== authenticatedInstitutionId) {
     throw new ResourceUnavailableError();
   }
   if (retrievedUser.role !== "teacher") {

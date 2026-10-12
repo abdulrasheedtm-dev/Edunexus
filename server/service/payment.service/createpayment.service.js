@@ -3,6 +3,7 @@ const InvalidRequestError = require("../../errors/invalidrequest");
 const BadRequestError = require("../../errors/badrequest");
 const ConflictError = require("../../errors/conflicterror");
 const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
+const generatePaymentId = require("../payment.service/paymentidgenerator.service");
 const Institution = require("../../models/institution.model");
 const Payment = require("../../models/payment");
 const StudentFee = require("../../models/studentfee");
@@ -84,6 +85,7 @@ exports.createPayment = async (
         institutionId: authenticatedInstitutionId,
         studentFeeId: studentFeeId,
         studentId: retrievedStudentFee.studentId,
+        paymentId: generatePaymentId.generatePaymentId(),
         amount: validatedAmount,
         paymentMethod: paymentMethod,
         transactionReference: receivedTransactionReference,

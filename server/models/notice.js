@@ -29,6 +29,10 @@ const noticeSchema = new mongoose.Schema(
       enum: ["active", "inactive"],
       default: "active",
     },
+    noticeDate: {
+      type: Date,
+      required: [true, "noticeDate is required"],
+    },
   },
   {
     timestamps: {
@@ -43,5 +47,13 @@ noticeSchema.index({
   audience: 1,
   createdAt: -1,
 });
+noticeSchema.index(
+  {
+    institutionId: 1,
+    title: 1,
+    noticeDate: 1,
+  },
+  { unique: true },
+);
 const noticeModel = mongoose.model("Notice", noticeSchema);
 module.exports = noticeModel;

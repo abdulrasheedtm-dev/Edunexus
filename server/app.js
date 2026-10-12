@@ -7,6 +7,7 @@ const config = require("./config/config");
 const connectDB = require("./config/databaseConfig");
 const { redisconnect } = require("./config/redisconfig");
 const errorhandler = require("./errors/errorhandler");
+const cors = require("cors");
 const passwordRouter = require("./routes/newpassword.route");
 const onboardingRouter = require("./routes/onboarding.route");
 const userRouter = require("./routes/user.route");
@@ -20,12 +21,26 @@ const departmentSubjectRouter = require("./routes/departmentsubjectroute.route")
 const feeStructureRouter = require("./routes/feestructureroute.route");
 const hodRouter = require("./routes/hodroute.route");
 const institutionRouter = require("./routes/institutionroute.route");
+const markRouter = require("./routes/markroute.route");
+const noticeRouter = require("./routes/noticeroute.route");
+const studentFeeRouter = require("./routes/studentfeeroute.route");
+const paymentRouter = require("./routes/paymentroute.route");
+const subjectRouter = require("./routes/subjectroute.route");
+const studentRouter = require("./routes/studentroute.route");
+const studentEnrollmentRouter = require("./routes/studentenrollmentroute.route");
+const teacherRouter = require("./routes/teacherroute.route");
+const teacherAssignmentRouter = require("./routes/teacherassignmentroute.route");
 const refreshRouter = require("./routes/refresh.route");
 const logoutRouter = require("./routes/logout.route");
 const logoutAllRouter = require("./routes/logoutall.route");
 const cookieParser = require("cookie-parser");
+const corsOption = {
+  origin: "http://localhost:5173",
+  optionsSuccessStatus: 200,
+};
 app.use(express.json());
 app.use(cookieParser());
+app.use(cors(corsOption));
 app.use("/api/v1", healthrouter);
 app.use("/api/v1/auth", authrouter);
 app.use("/api/v1/auth", refreshRouter);
@@ -44,6 +59,15 @@ app.use("/api/v1", hodRouter);
 app.use("/api/v1", institutionRouter);
 app.use("/api/v1", assessmentRouter);
 app.use("/api/v1", attendanceRouter);
+app.use("/api/v1", markRouter);
+app.use("/api/v1", noticeRouter);
+app.use("/api/v1", studentFeeRouter);
+app.use("/api/v1", paymentRouter);
+app.use("/api/v1", subjectRouter);
+app.use("/api/v1", studentRouter);
+app.use("/api/v1", studentEnrollmentRouter);
+app.use("/api/v1", teacherRouter);
+app.use("/api/v1", teacherAssignmentRouter);
 app.use(errorhandler);
 async function startServer() {
   try {

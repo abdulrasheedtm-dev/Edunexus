@@ -1,32 +1,33 @@
 const ServiceUnavailableError = require("../../errors/serviceerror");
 const InvalidRequestError = require("../../errors/invalidrequest");
-const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
 const TeacherAssignment = require("../../models/teacherassignment");
 exports.getTeacherAssignment = async (
-  teacherAssignmentId,
+  teacherId,
   authenticatedInstitutionId,
 ) => {
-  if (!teacherAssignmentId || !authenticatedInstitutionId) {
+  if (!teacherId || !authenticatedInstitutionId) {
     throw new InvalidRequestError();
   }
   let retrievedTeacherAssignment;
   try {
-    retrievedTeacherAssignment =
-      await TeacherAssignment.findById(teacherAssignmentId);
+    retrievedTeacherAssignment = await TeacherAssignment.find({
+      teacherId: teacherId,
+      institutionId: authenticatedInstitutionId,
+    })
+      .populate("classId", "name")
+      .populate("subjectId", "name")
+      .populate("academicYearId", "label");
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
     }
     throw new ServiceUnavailableError();
   }
-  if (!retrievedTeacherAssignment) {
-    throw new ResourceUnavailableError();
-  }
-  if (
-    retrievedTeacherAssignment.institutionId.toString() !==
-    authenticatedInstitutionId
-  ) {
-    throw new ResourceUnavailableError();
-  }
-  return retrievedTeacherAssignment;
+  const teacherAssignments = retrievedTeacherAssignment.map((assignments) => ({
+    className: assignments.classId?.name,
+    subjectName: assignments.subjectId?.name,
+    academicYear: assignments.academicYearId?.label,
+    status: assignments.status,
+  }));
+  return teacherAssignments;
 };

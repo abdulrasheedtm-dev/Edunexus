@@ -21,6 +21,9 @@ exports.createSubject = async (data, authenticatedInstitutionId) => {
   if (!institutionId) {
     throw new ResourceUnavailableError();
   }
+  if (institutionId.status !== "active") {
+    throw new ResourceUnavailableError();
+  }
   let savedData;
   try {
     savedData = await new Subject({

@@ -131,6 +131,12 @@ exports.createMark = async (
   if (!retrievedTeacherAssignment) {
     throw new ResourceUnavailableError();
   }
+  if (typeof marksObtained !== "number" && typeof marksObtained !== "string") {
+    throw new BadRequestError();
+  }
+  if (String(marksObtained).trim() === "") {
+    throw new BadRequestError();
+  }
   let validatedMarks = Number(marksObtained);
   if (!Number.isFinite(validatedMarks)) {
     throw new BadRequestError();

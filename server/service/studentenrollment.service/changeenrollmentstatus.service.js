@@ -18,7 +18,10 @@ exports.updateStudentEnrollment = async (data, authenticatedInstitutionId) => {
   }
   let retrievedEnrollment;
   try {
-    retrievedEnrollment = await StudentEnrollment.findById(data.enrollmentId);
+    retrievedEnrollment = await StudentEnrollment.findOne({
+      _id: data.enrollmentId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -26,11 +29,6 @@ exports.updateStudentEnrollment = async (data, authenticatedInstitutionId) => {
     throw new ServiceUnavailableError();
   }
   if (!retrievedEnrollment) {
-    throw new ResourceUnavailableError();
-  }
-  if (
-    retrievedEnrollment.institutionId.toString() !== authenticatedInstitutionId
-  ) {
     throw new ResourceUnavailableError();
   }
   if (data.status === "active") {

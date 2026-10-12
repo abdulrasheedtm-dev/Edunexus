@@ -10,8 +10,15 @@ exports.createNotice = async (
   title,
   content,
   audience,
+  noticeDate,
 ) => {
-  if (!authenticatedInstitutionId || !title || !content || !audience) {
+  if (
+    !authenticatedInstitutionId ||
+    !title ||
+    !content ||
+    !audience ||
+    !noticeDate
+  ) {
     throw new InvalidRequestError();
   }
   let retrievedInstitution;
@@ -45,6 +52,11 @@ exports.createNotice = async (
   if (validatedContent.length > 10000) {
     throw new BadRequestError();
   }
+  let validatedNoticeDate = new Date(noticeDate);
+  if (isNaN(validatedNoticeDate.getTime())) {
+    throw new BadRequestError();
+  }
+  validatedNoticeDate.setHours(0, 0, 0, 0);
   let createdNotice;
   const allowedAudience = ["all", "teachers", "students", "parents"];
   if (!allowedAudience.includes(audience)) {
@@ -56,6 +68,7 @@ exports.createNotice = async (
       title: validatedTitle,
       content: validatedContent,
       audience: audience,
+      noticeDate: validatedNoticeDate,
       status: "active",
     });
     await createdNotice.save();

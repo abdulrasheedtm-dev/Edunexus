@@ -16,9 +16,10 @@ exports.changeTeacherAssignmentStatus = async (
   }
   let retrievedTeacherAssignment;
   try {
-    retrievedTeacherAssignment = await TeacherAssignment.findById(
-      data.teacherAssignmentId,
-    );
+    retrievedTeacherAssignment = await TeacherAssignment.findOne({
+      _id: data.teacherAssignmentId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -26,12 +27,6 @@ exports.changeTeacherAssignmentStatus = async (
     throw new ServiceUnavailableError();
   }
   if (!retrievedTeacherAssignment) {
-    throw new ResourceUnavailableError();
-  }
-  if (
-    retrievedTeacherAssignment.institutionId.toString() !==
-    authenticatedInstitutionId
-  ) {
     throw new ResourceUnavailableError();
   }
   let updatedTeacherAssignment;

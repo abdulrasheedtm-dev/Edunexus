@@ -8,7 +8,7 @@ exports.changeSubjectStatus = async (data, authenticatedInstitutionId) => {
   if (!data || !authenticatedInstitutionId) {
     throw new InvalidRequestError();
   }
-  if (!data._id) {
+  if (!data.subjectId) {
     throw new InvalidRequestError();
   }
   if (data.status !== "active" && data.status !== "inactive") {
@@ -16,7 +16,10 @@ exports.changeSubjectStatus = async (data, authenticatedInstitutionId) => {
   }
   let retrievedSubjectData;
   try {
-    retrievedSubjectData = await Subject.findById(data._id);
+    retrievedSubjectData = await Subject.findOne({
+      _id: data.subjectId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -26,15 +29,10 @@ exports.changeSubjectStatus = async (data, authenticatedInstitutionId) => {
   if (!retrievedSubjectData) {
     throw new ResourceUnavailableError();
   }
-  if (
-    retrievedSubjectData.institutionId.toString() !== authenticatedInstitutionId
-  ) {
-    throw new ResourceUnavailableError();
-  }
   let updatedStatus;
   try {
     updatedStatus = await Subject.findOneAndUpdate(
-      { _id: data._id, institutionId: authenticatedInstitutionId },
+      { _id: data.subjectId, institutionId: authenticatedInstitutionId },
       {
         $set: {
           status: data.status,

@@ -16,6 +16,10 @@ const paymentSchema = new mongoose.Schema(
       ref: "Student",
       required: [true, "studentId is required"],
     },
+    paymentId: {
+      type: String,
+      required: [true, "PaymentId is required"],
+    },
     amount: {
       type: Number,
       required: [true, "Amount is required"],
@@ -53,5 +57,6 @@ const paymentSchema = new mongoose.Schema(
     },
   },
 );
+paymentSchema.index({ institutionId: 1, paymentId: 1 }, { unique: true });
 const paymentModel = mongoose.model("Payment", paymentSchema);
 module.exports = paymentModel;

@@ -3,10 +3,33 @@ const InvalidRequestError = require("../../errors/invalidrequest");
 const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
 const Institution = require("../../models/institution.model");
 const Notice = require("../../models/notice");
-exports.getNotice = async (authenticatedInstitutionId, noticeId) => {
-  if (!authenticatedInstitutionId || !noticeId) {
+const BadRequestError = require("../../errors/badrequest");
+exports.getNotice = async (authenticatedInstitutionId, data) => {
+  if (!authenticatedInstitutionId) {
     throw new InvalidRequestError();
   }
+  let page = 1;
+  let limit = 20;
+  let maxLimit = 100;
+  let totalNotices;
+  if (data) {
+    if (data.page !== undefined) {
+      if (!Number.isInteger(data.page) || data.page <= 0) {
+        throw new BadRequestError();
+      }
+      page = data.page;
+    }
+    if (data.limit !== undefined) {
+      if (!Number.isInteger(data.limit) || data.limit <= 0) {
+        throw new BadRequestError();
+      }
+      if (data.limit > maxLimit) {
+        throw new BadRequestError();
+      }
+      limit = data.limit;
+    }
+  }
+  const skip = (page - 1) * limit;
   let retrievedInstitution;
   try {
     retrievedInstitution = await Institution.findById(
@@ -26,9 +49,14 @@ exports.getNotice = async (authenticatedInstitutionId, noticeId) => {
   }
   let retrievedNotice;
   try {
-    retrievedNotice = await Notice.findOne({
+    retrievedNotice = await Notice.find({
       institutionId: authenticatedInstitutionId,
-      _id: noticeId,
+    })
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit);
+    totalNotices = await Notice.countDocuments({
+      institutionId: authenticatedInstitutionId,
     });
   } catch (error) {
     if (error.name === "CastError") {
@@ -36,8 +64,21 @@ exports.getNotice = async (authenticatedInstitutionId, noticeId) => {
     }
     throw new ServiceUnavailableError();
   }
-  if (!retrievedNotice) {
-    throw new ResourceUnavailableError();
-  }
-  return retrievedNotice;
+  const totalPages = Math.ceil(totalNotices / limit);
+  const retrievedNotices = retrievedNotice.map((notice) => ({
+    title: notice.title,
+    content: notice.content,
+    audience: notice.audience,
+    status: notice.status,
+  }));
+  let returnData = {
+    data: retrievedNotices,
+    pagination: {
+      page: page,
+      limit: limit,
+      total: totalNotices,
+      totalPages: totalPages,
+    },
+  };
+  return returnData;
 };

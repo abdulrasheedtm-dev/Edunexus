@@ -17,7 +17,10 @@ exports.updateStudent = async (data, authenticatedInstitutionId) => {
   });
   let retrievedStudent;
   try {
-    retrievedStudent = await Student.findById(data.studentId);
+    retrievedStudent = await Student.findOne({
+      _id: data.studentId,
+      institutionId: authenticatedInstitutionId,
+    });
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -25,11 +28,6 @@ exports.updateStudent = async (data, authenticatedInstitutionId) => {
     throw new ServiceUnavailableError();
   }
   if (!retrievedStudent) {
-    throw new ResourceUnavailableError();
-  }
-  if (
-    retrievedStudent.institutionId.toString() !== authenticatedInstitutionId
-  ) {
     throw new ResourceUnavailableError();
   }
   if (Object.keys(fieldsToUpdate).length === 0) {
