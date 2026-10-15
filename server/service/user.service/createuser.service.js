@@ -34,7 +34,7 @@ exports.createUser = async (
   if (retrievedInstitution.status !== "active") {
     throw new ResourceUnavailableError();
   }
-  const generatedInstitutionalId = IdGenerationService.generateInstitutionalId(
+  const generatedInstitutionalId = IdGenerationService(
     retrievedInstitution._id,
   );
   let hashedpassword;

@@ -1,14 +1,26 @@
-const createAcademicYearService = require("../academicyear.service/createacademicyear.service");
-const getAcademicYearService = require("../academicyear.service/getacademicyear.service");
-const updateAcademicYearService = require("../academicyear.service/updateacademicdata.service");
-const changeAcademicYearService = require("../academicyear.service/changeacademicyearstatus.service");
-const checkAcademicYearService = require("../academicyear.service/checkacademicyearstatus.service");
-const getAcademicYearId = require("../academicyear.service/getacademicyearid.service");
+const {
+  createAcademicYear,
+} = require("../academicyear.service/createacademicyear.service");
+const {
+  getAcademicYear,
+} = require("../academicyear.service/getacademicyear.service");
+const {
+  updateAcademicYear,
+} = require("../academicyear.service/updateacademicdata.service");
+const {
+  changeAcademicYearStatus,
+} = require("../academicyear.service/changeacademicyearstatus.service");
+const {
+  checkAcademicYearAvailability,
+} = require("../academicyear.service/checkacademicyearstatus.service");
+const {
+  getretrievedAcademicYearId,
+} = require("../academicyear.service/getacademicyearid.service");
 module.exports = {
-  createAcademicYearService,
-  getAcademicYearService,
-  updateAcademicYearService,
-  changeAcademicYearService,
-  checkAcademicYearService,
-  getAcademicYearId,
+  createAcademicYearService: createAcademicYear,
+  getAcademicYearService: getAcademicYear,
+  updateAcademicYearService: updateAcademicYear,
+  changeAcademicYearService: changeAcademicYearStatus,
+  checkAcademicYearService: checkAcademicYearAvailability,
+  getAcademicYearId: getretrievedAcademicYearId,
 };

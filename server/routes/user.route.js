@@ -9,6 +9,7 @@ const roleMatrixVerification = require("../middleware/validaterolepermission");
 const createUsercontroller = require("../controllers/usercreation.controller");
 const getUserController = require("../controllers/getusercontroller.controller");
 const changeUserStatusController = require("../controllers/changeuserstatus.controller");
+const resolveUserId = require("../middleware/resolveuseridforuser");
 const listAllUserController = require("../controllers/listalluser.controller");
 const requiredPermission = "user.create";
 const getRequiredPermission = "user.read";
@@ -35,12 +36,13 @@ userRouter.patch(
   "/user",
   verifyAccessToken,
   authenticatedSessionVerification,
+  resolveUserId,
   getAuthenticatedUserContext,
   permissionEvaluator(patchRequiredPermission),
   changeUserStatusController.changeUserStatusController,
 );
 userRouter.get(
-  "/users",
+  "/users/allusers",
   verifyAccessToken,
   authenticatedSessionVerification,
   getAuthenticatedUserContext,

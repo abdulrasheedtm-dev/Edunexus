@@ -19,5 +19,11 @@ exports.refreshController = async (req, res, next) => {
   });
   return res.status(200).json({
     accessToken: accessToken,
+    user: {
+      name: user.name,
+      userId: user._id,
+      institutionalId: user.institutionalId,
+      role: user.role,
+    },
   });
 };

@@ -23,6 +23,15 @@ const validateTeacherCredentials = [
     .withMessage("Please enter a valid joining date (YYYY-MM-DD)")
     .toDate(),
   body("qualification")
+    .customSanitizer((val) => {
+      if (Array.isArray(val)) return val;
+      if (typeof val === "string" && val.length.trim().length > 0)
+        return [val.trim()];
+      return [];
+    })
+    .isArray({ min: 1 })
+    .withMessage("At least one qualification is required"),
+  body("qualification")
     .isString()
     .trim()
     .notEmpty()
@@ -32,9 +41,7 @@ const validateTeacherCredentials = [
       "Please enter a valid qualification using only letters, numbers, spaces, and standard punctuation (&, ., ', -, /).",
     )
     .toArray(),
-  body("qualification")
-    .isArray({ min: 1 })
-    .withMessage("At least one qualification is required"),
+
   body("qualification.*")
     .isString()
     .trim()
@@ -45,6 +52,7 @@ const validateTeacherCredentials = [
       "Please enter a valid qualification using only letters, numbers, spaces, and standard punctuation (&, ., ', -, /).",
     ),
   body("specialization")
+    .optional({ checkFalsy: true })
     .isString()
     .trim()
     .matches(/^[\p{L}\p{N}\s&.,'()\-\/]+$/u)

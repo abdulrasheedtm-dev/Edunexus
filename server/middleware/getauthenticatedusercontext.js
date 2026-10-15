@@ -5,7 +5,11 @@ const getAuthenticatedUserContext = async (req, res, next) => {
     throw new UnauthorizedError();
   }
   const userId = req.sessionVerifiedToken.userId;
-  const userContext = await authorizationservice.getTrusteduserContext(userId);
+  const authVersion = req.sessionVerifiedToken.authVersion;
+  const userContext = await authorizationservice.getTrusteduserContext(
+    userId,
+    authVersion,
+  );
   req.userContext = userContext;
   next();
 };

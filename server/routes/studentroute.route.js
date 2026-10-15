@@ -55,7 +55,7 @@ studentRouter.patch(
   updateStudentController.updateStudentController,
 );
 studentRouter.patch(
-  "/student",
+  "/student/status",
   verifyAccessToken,
   authenticatedSessionVerification,
   authenticatedUserContext,

@@ -94,7 +94,7 @@ exports.getMark = async (
   const totalPages = Math.ceil(totalMarks / limit);
   const retrievedMarks = retrievedMark.map((marks) => ({
     name: marks.studentId?.name,
-    title: marks.assessmentId?.title,
+    assessmentTitle: marks.assessmentId?.title,
     assessmentType: marks.assessmentId?.assessmentType,
     maximumMark: marks.assessmentId?.maximumMark,
     marksObtained: marks.marksObtained,

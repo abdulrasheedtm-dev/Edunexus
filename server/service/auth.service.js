@@ -11,6 +11,7 @@ const passwordChangeSessiondb = require("../models/passwordchangesession.model")
 const authorizationService = require("../service/authorization.service");
 const InvalidRequestError = require("../errors/invalidrequestpayload");
 const ResourceUnavailableError = require("../errors/resourceunavailableerror");
+const { now } = require("mongoose");
 exports.generateaccesstoken = (data) => {
   if (!data) {
     throw new InvalidAuthenticationError("Invalid Authentication.");
@@ -465,7 +466,7 @@ exports.updateRedisSession = async (
       .expire(redisSessionId, expire)
       .exec();
   } catch {
-    throw ServiceUnavailableError;
+    throw new ServiceUnavailableError();
   }
   if (!updatedRedisSession) {
     throw new ServiceUnavailableError();
@@ -596,6 +597,7 @@ exports.validateRefreshSession = async (
   if (!verifiedrefreshtoken || !rawrefreshtoken) {
     throw new UnauthorizedError();
   }
+  const graceWindow = 15 * 1000;
   let validatedRefreshSession;
   validatedRefreshSession =
     await authorizationService.getAuthenticatedSession(verifiedrefreshtoken);
@@ -623,6 +625,15 @@ exports.validateRefreshSession = async (
         incominghashedrefreshtoken,
       )
     ) {
+      const isMostRecentRefreshHash =
+        recentTokenHashes.recentlyRotatedTokenHashes[
+          recentTokenHashes.recentlyRotatedTokenHashes.length - 1
+        ] === incominghashedrefreshtoken;
+      const elapsedTime =
+        now - new Date(recentTokenHashes.lastActivityAt).getTime();
+      if (isMostRecentRefreshHash && elapsedTime < graceWindow) {
+        return validatedRefreshSession;
+      }
       await exports.revokeSession(verifiedrefreshtoken.sessionId);
     }
     throw new UnauthorizedError();

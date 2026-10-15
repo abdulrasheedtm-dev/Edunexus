@@ -13,7 +13,6 @@ const departmentAcademicYearResolver = require("../middleware/departmentandacade
 const validateClassCreationCredentials = require("../middleware/validateclasscreationcredentials");
 const validateClassUpdateCredentials = require("../middleware/validateclassupdatecredentials");
 const academicYearResolver = require("../middleware/resolveacademiyearid");
-const departmentResolver = require("../middleware/resolvedepartmentforclass");
 const createClassTargetContext = require("../middleware/classcreatetargetcontext");
 const createClassController = require("../controllers/createclasscontroller.controller");
 const getClassController = require("../controllers/getclasscontroller.controller");
@@ -28,7 +27,7 @@ classRouter.post(
   authenticatedSessionVerification,
   authenticatedUserContext,
   scopeContext,
-  departmentResolver,
+  departmentAcademicYearResolver,
   createClassTargetContext,
   scopeAuthorization,
   permissionEvaluator(requiredCreatePermission),

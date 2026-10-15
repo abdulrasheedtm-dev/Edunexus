@@ -1,3 +1,4 @@
+const ForbiddenError = require("../errors/forbiddenerror");
 const existingSubjectTargetContext = async (req, res, next) => {
   const resolvedInstitutionId = req.resolvedInstitutionId;
   const resolvedRole = req.userContext.role;
@@ -9,5 +10,6 @@ const existingSubjectTargetContext = async (req, res, next) => {
     req.targetScopeContext = targetScopeContext;
     return next();
   }
+  return next(new ForbiddenError());
 };
 module.exports = existingSubjectTargetContext;

@@ -9,7 +9,7 @@ const scopeAuthorization = require("../middleware/scopeauthorization");
 const collectionTargetScope = require("../middleware/collectiontargetscope");
 const auditController = require("../controllers/queryauditcontroller.controller");
 const requiredReadPermission = "audit.read";
-auditRouter.post(
+auditRouter.get(
   "/audit",
   verifyAccessToken,
   authenticatedSessionVerification,

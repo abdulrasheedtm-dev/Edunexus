@@ -2,7 +2,9 @@ const BadRequestError = require("../errors/badrequest");
 const queryAuditEvents = require("../service/audit.service/queryauditevent.service");
 exports.queryAuditEventsController = async (req, res, next) => {
   const authenticatedInstitutionId = req.verifiedAccessToken.institutionId;
-  const { role, page, limit } = req.body;
+  const { role } = req.query;
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
   let data = {
     page: page,
     limit: limit,

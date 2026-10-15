@@ -112,6 +112,7 @@ const RolePolicy = {
     PermissionCatalog.CLASS.READ,
     PermissionCatalog.SUBJECT.READ,
     PermissionCatalog.ACADEMIC_YEAR.READ,
+    PermissionCatalog.NOTICE.READ,
   ],
   teacher: [
     PermissionCatalog.STUDENT.READ,
@@ -129,6 +130,7 @@ const RolePolicy = {
     PermissionCatalog.CLASS.READ,
     PermissionCatalog.SUBJECT.READ,
     PermissionCatalog.ACADEMIC_YEAR.READ,
+    PermissionCatalog.NOTICE.READ,
   ],
   accountant: [
     PermissionCatalog.STUDENT.READ,

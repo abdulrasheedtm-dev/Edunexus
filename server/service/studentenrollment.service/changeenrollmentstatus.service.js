@@ -4,7 +4,10 @@ const BadRequestError = require("../../errors/badrequest");
 const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
 const ConflictError = require("../../errors/conflicterror");
 const StudentEnrollment = require("../../models/studentenrollment");
-exports.updateStudentEnrollment = async (data, authenticatedInstitutionId) => {
+exports.changeStudentEnrollmentStatus = async (
+  data,
+  authenticatedInstitutionId,
+) => {
   if (!data || !authenticatedInstitutionId || !data.enrollmentId) {
     throw new InvalidRequestError();
   }

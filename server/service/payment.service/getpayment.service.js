@@ -68,6 +68,7 @@ exports.getPayment = async (authenticatedInstitutionId, data) => {
   const retrievedPayments = retrievedPayment.map((payments) => ({
     name: payments.studentId?.name,
     amount: payments.amount,
+    paymentId: payments.paymentId,
     paymentMethod: payments.paymentMethod,
     transactionReference: payments.transactionReference,
     paidAt: payments.paidAt,

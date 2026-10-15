@@ -100,8 +100,8 @@ exports.getAuthenticatedSession = async (verifiedTokenData) => {
   }
   return redisSession;
 };
-exports.getTrusteduserContext = async (userId) => {
-  if (!userId) {
+exports.getTrusteduserContext = async (userId, authVersion) => {
+  if (!userId || !authVersion) {
     throw new UnauthorizedError();
   }
   let userContextData;
@@ -128,6 +128,9 @@ exports.getTrusteduserContext = async (userId) => {
     throw new UnauthorizedError();
   }
   if (userContextData.status !== "active") {
+    throw new UnauthorizedError();
+  }
+  if (Number(authVersion) !== Number(userContextData.authVersion)) {
     throw new UnauthorizedError();
   }
   const userContext = {

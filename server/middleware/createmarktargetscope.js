@@ -1,3 +1,4 @@
+const ForbiddenError = require("../errors/forbiddenerror");
 const createMarkTargetContext = async (req, res, next) => {
   const resolvedDepartmentId = req.resolvedDepartmentId;
   const authenticatedInstitutionId = req.verifiedAccessToken.institutionId;
@@ -33,5 +34,6 @@ const createMarkTargetContext = async (req, res, next) => {
     req.targetScopeContext = targetScopeContext;
     return next();
   }
+  return next(new ForbiddenError());
 };
 module.exports = createMarkTargetContext;

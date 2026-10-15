@@ -2,7 +2,7 @@ const classServices = require("../service/class.service/classhandler");
 exports.getClassController = async (req, res, next) => {
   const authenticatedInstitutionId = req.verifiedAccessToken.institutionId;
   const academicYearId = req.resolveAcademicYearId;
-  const { status, page, limit } = req.body;
+  const { status, page, limit } = req.query;
   const data = {
     status: status,
     academicYearId: academicYearId,

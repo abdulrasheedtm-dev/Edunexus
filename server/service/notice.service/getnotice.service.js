@@ -70,6 +70,7 @@ exports.getNotice = async (authenticatedInstitutionId, data) => {
     content: notice.content,
     audience: notice.audience,
     status: notice.status,
+    noticeDate: notice.noticeDate,
   }));
   let returnData = {
     data: retrievedNotices,

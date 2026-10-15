@@ -18,12 +18,6 @@ const academicyearSchema = new mongoose.Schema(
     endDate: {
       type: Date,
       required: [true, "endDate is required"],
-      validate: {
-        validator: function (value) {
-          return this.startDate && value > this.startDate;
-        },
-        message: "EndDate must be greater than startDate",
-      },
     },
     status: {
       type: String,

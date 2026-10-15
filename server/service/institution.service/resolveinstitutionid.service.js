@@ -5,9 +5,8 @@ const ResourceUnavailableError = require("../../errors/resourceunavailableerror"
 exports.resolveInstitutionId = async (
   authenticatedInstitutionId,
   institutionCode,
-  name,
 ) => {
-  if (!institutionCode || !name || !authenticatedInstitutionId) {
+  if (!institutionCode || !authenticatedInstitutionId) {
     throw new InvalidRequestError();
   }
   let retrievedInstitution;
@@ -15,7 +14,6 @@ exports.resolveInstitutionId = async (
     retrievedInstitution = await Institution.findOne({
       _id: authenticatedInstitutionId,
       institutionCode: institutionCode,
-      name: name,
     }).select("_id");
   } catch (error) {
     if (error.name === "CastError") {

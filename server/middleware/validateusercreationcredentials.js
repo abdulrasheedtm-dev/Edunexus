@@ -18,7 +18,7 @@ const validateUserCredentials = [
     .withMessage("Email cannot be empty")
     .isEmail()
     .withMessage("Invalid email")
-    .normalizeEmail(),
+    .toLowerCase(),
   body("password")
     .isString()
     .notEmpty()

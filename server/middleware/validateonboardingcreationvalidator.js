@@ -24,7 +24,7 @@ const OnboardingCreationValidator = [
     .withMessage("Email cannot be empty")
     .isEmail()
     .withMessage("Invalid email")
-    .normalizeEmail(),
+    .toLowerCase(),
   body("phone")
     .isString()
     .trim()

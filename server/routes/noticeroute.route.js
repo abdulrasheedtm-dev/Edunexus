@@ -27,7 +27,7 @@ noticeRouter.post(
   permissionEvaluator(requiredCreatePermission),
   createNoticeController.createNoticeController,
 );
-noticeRouter.post(
+noticeRouter.get(
   "/notice",
   verifyAccessToken,
   authenticatedSessionVerification,
@@ -38,8 +38,8 @@ noticeRouter.post(
   permissionEvaluator(requiredReadPermission),
   getNoticeController.getNoticeController,
 );
-noticeRouter.post(
-  "/notice",
+noticeRouter.patch(
+  "/notice/status",
   verifyAccessToken,
   authenticatedSessionVerification,
   authenticatedUserContext,

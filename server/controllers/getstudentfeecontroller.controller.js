@@ -1,10 +1,12 @@
 const studentFeeServices = require("../service/studentfee.service/studentfeehandler");
 exports.getStudentFeeController = async (req, res, next) => {
-  const authenticatedInstitutionId = req.verifiedAccesstoken.institutionId;
-  const { page, limit } = req.query;
+  const authenticatedInstitutionId = req.verifiedAccessToken.institutionId;
+  let { page, limit } = req.query;
+  page = Math.max(1, parseInt(page, 10) || 1);
+  limit = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
   const data = {
-    page: Number(page),
-    limit: Number(limit),
+    page: page,
+    limit: limit,
   };
   const retrievedStudentFee = await studentFeeServices.getStudentFee(
     authenticatedInstitutionId,

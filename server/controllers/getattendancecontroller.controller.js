@@ -5,7 +5,7 @@ exports.getAttendanceController = async (req, res, next) => {
   const resolvedClassId = req.resolvedClassId;
   const resolvedSubjectId = req.resolvedSubjectId;
   const resolvedAcademicYearId = req.resolvedAcademicYearId;
-  const { attendanceDate } = req.body;
+  const { attendanceDate } = req.query;
   const response = await attendanceService.getAttendance(
     authenticatedInstitutionId,
     authenticatedUserId,

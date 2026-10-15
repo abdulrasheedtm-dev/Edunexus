@@ -1,7 +1,7 @@
 const User = require("../../models/user.model");
 const ServiceUnavailableError = require("../../errors/serviceerror");
 const InvalidRequestError = require("../../errors/invalidrequest");
-const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
+const BadRequestError = require("../../errors/badrequest");
 exports.getUser = async (authenticatedInstitutionId, data) => {
   if (!authenticatedInstitutionId) {
     throw new InvalidRequestError();

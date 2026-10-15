@@ -1,7 +1,7 @@
 const teacherServices = require("../service/teacher.service/teacherservicehandler");
 exports.updateTeacherController = async (req, res, next) => {
   const authenticatedInstitutionId = req.verifiedAccessToken.institutionId;
-  const authenticatedUserId = req.verifiedAccessToken.userId;
+  const authenticatedUserId = req.resolvedTeacherId;
   const {
     dateOfBirth,
     contactInformation,

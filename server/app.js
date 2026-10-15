@@ -37,6 +37,13 @@ const cookieParser = require("cookie-parser");
 const corsOption = {
   origin: "http://localhost:5173",
   optionsSuccessStatus: 200,
+  credentials: true,
+  exposedHeaders: [
+    "X-RateLimit-Limit",
+    "X-RateLimit-Remaining",
+    "X-RateLimit-Reset",
+    "Retry-After",
+  ],
 };
 app.use(express.json());
 app.use(cookieParser());

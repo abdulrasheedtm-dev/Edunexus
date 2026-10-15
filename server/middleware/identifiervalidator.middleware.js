@@ -11,10 +11,13 @@ const identifiervalidator = [
       "Institution code must be in the format: 3 to 4 uppercase letters followed by a hyphen and 4 digits (e.g., UNIV-1024).",
     ),
   body("email")
-    .isEmail()
+    .isString()
     .trim()
     .notEmpty()
-    .withMessage("email can not be empty"),
+    .withMessage("Email cannot be empty")
+    .isEmail()
+    .withMessage("Invalid email")
+    .toLowerCase(),
   body("password")
     .isString()
     .notEmpty()

@@ -47,8 +47,8 @@ studentEnrollmentRouter.get(
   permissionEvaluator(requiredReadPermission),
   getStudentEnrollmentController.getStudentEnrollmentController,
 );
-studentEnrollmentRouter.get(
-  "/studentenrollment",
+studentEnrollmentRouter.patch(
+  "/studentenrollment/status",
   verifyAccessToken,
   authenticatedSessionVerification,
   authenticatedUserContext,
