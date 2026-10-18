@@ -8,8 +8,13 @@ const Institution = require("../../models/institution.model");
 const Payment = require("../../models/payment");
 const StudentFee = require("../../models/studentfee");
 const mongoose = require("mongoose");
+const {
+  createAuditEvent,
+} = require("../audit.service/createauditevent.service");
 exports.createPayment = async (
   authenticatedInstitutionId,
+  authenticatedUserId,
+  authenticatedUserRole,
   studentFeeId,
   amount,
   paymentMethod,
@@ -18,6 +23,8 @@ exports.createPayment = async (
 ) => {
   if (
     !authenticatedInstitutionId ||
+    !authenticatedUserId ||
+    !authenticatedUserRole ||
     !studentFeeId ||
     amount === undefined ||
     !paymentMethod ||
@@ -155,5 +162,34 @@ exports.createPayment = async (
   } finally {
     session.endSession();
   }
+  const status = createdPayment.status;
+  const studentId = createdPayment.studentId;
+  const auditPayload = {
+    actor: "user",
+    userId: authenticatedUserId,
+    role: authenticatedUserRole,
+    institutionId: authenticatedInstitutionId,
+    action: "PAYMENT_CREATED",
+    resource: {
+      resourceType: "payment",
+      resourceId: createdPayment._id,
+    },
+    changes: {
+      before: null,
+      after: {
+        amount: amount,
+        paymentMethod: paymentMethod,
+        status: status,
+        studentId: studentId,
+      },
+    },
+    reason: null,
+  };
+  createAuditEvent(auditPayload).catch((error) => {
+    console.error(
+      `[Audit Failed] Failed to record PAYMENT_CREATED for payment ${createdPayment._id}:`,
+      error.message || error,
+    );
+  });
   return createdPayment;
 };

@@ -7,8 +7,23 @@ const Institution = require("../../models/institution.model");
 const Payment = require("../../models/payment");
 const StudentFee = require("../../models/studentfee");
 const mongoose = require("mongoose");
-exports.reversePayment = async (authenticatedInstitutionId, paymentId) => {
-  if (!authenticatedInstitutionId || !paymentId) {
+const {
+  createAuditEvent,
+} = require("../audit.service/createauditevent.service");
+exports.reversePayment = async (
+  authenticatedInstitutionId,
+  paymentId,
+  reason,
+  authenticatedUserId,
+  authenticatedUserRole,
+) => {
+  if (
+    !authenticatedInstitutionId ||
+    !paymentId ||
+    !reason ||
+    !authenticatedUserId ||
+    !authenticatedUserRole
+  ) {
     throw new InvalidRequestError();
   }
   let retrievedInstitution;
@@ -32,7 +47,7 @@ exports.reversePayment = async (authenticatedInstitutionId, paymentId) => {
   try {
     retrievedPayment = await Payment.findOne({
       institutionId: authenticatedInstitutionId,
-      _id: paymentId,
+      paymentId: paymentId,
     });
   } catch (error) {
     if (error.name === "CastError") {
@@ -82,7 +97,7 @@ exports.reversePayment = async (authenticatedInstitutionId, paymentId) => {
       reversedPayment = await Payment.findOneAndUpdate(
         {
           institutionId: authenticatedInstitutionId,
-          _id: paymentId,
+          paymentId: paymentId,
           studentId: retrievedStudentFee.studentId,
           status: "completed",
         },
@@ -91,7 +106,7 @@ exports.reversePayment = async (authenticatedInstitutionId, paymentId) => {
             status: "reversed",
           },
         },
-        { session, new: true, runValidators: true },
+        { session, runValidators: true },
       );
     } catch (error) {
       if (error.code === 11000) {
@@ -145,6 +160,33 @@ exports.reversePayment = async (authenticatedInstitutionId, paymentId) => {
     throw error;
   } finally {
     session.endSession();
+  }
+  if (reversedPayment.status !== "reversed") {
+    const auditPayload = {
+      actor: "user",
+      userId: authenticatedUserId,
+      role: authenticatedUserRole,
+      institutionId: authenticatedInstitutionId,
+      action: "PAYMENT_REVERSED",
+      resource: {
+        resourceType: "payment",
+        resourceId: reversedPayment._id,
+      },
+      changes: {
+        before: {
+          status: reversedPayment.status,
+          amount: reversedPayment.amount,
+        },
+        after: { status: "reversed", amount: reversedPayment.amount },
+      },
+      reason: reason,
+    };
+    createAuditEvent(auditPayload).catch((error) => {
+      console.error(
+        `[Audit Failed] Failed to record PAYMENT_REVERSED for payment ${reversedPayment._id}:`,
+        error.message || error,
+      );
+    });
   }
   return reversedPayment;
 };

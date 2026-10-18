@@ -109,5 +109,28 @@ exports.institutionOnboarding = async (
     userEmail: createdOwner.email,
     setupCompleted: updatedSetup.setupCompleted,
   };
+  const auditPayload = {
+    actor: "system",
+    institutionId: createdInstitution._id,
+    action: "INSTITUTION_INITIALIZED",
+    resource: {
+      resourceType: "institution",
+      resourceId: createdInstitution._id,
+    },
+    changes: {
+      before: null,
+      after: {
+        institutionName: createdInstitution.name,
+        institutionCode: createdInstitution.institutionCode,
+      },
+    },
+    reason: "New Institution creation",
+  };
+  createAuditEvent(auditPayload).catch((error) => {
+    console.error(
+      `[Audit Failed] Failed to record INSTITUTION_INITIALIZED for institution ${createdInstitution._id}:`,
+      error.message || error,
+    );
+  });
   return returnData;
 };

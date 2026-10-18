@@ -5,12 +5,23 @@ const ConflictError = require("../../errors/conflicterror");
 const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
 const Institution = require("../../models/institution.model");
 const Notice = require("../../models/notice");
+const {
+  createAuditEvent,
+} = require("../audit.service/createauditevent.service");
 exports.changeNoticeStatus = async (
   authenticatedInstitutionId,
+  authenticatedUserId,
+  authenticatedUserRole,
   noticeId,
   newStatus,
 ) => {
-  if (!authenticatedInstitutionId || !noticeId || !newStatus) {
+  if (
+    !authenticatedInstitutionId ||
+    !noticeId ||
+    !newStatus ||
+    !authenticatedUserId ||
+    !authenticatedUserRole
+  ) {
     throw new InvalidRequestError();
   }
   if (newStatus !== "active" && newStatus !== "inactive") {
@@ -45,7 +56,7 @@ exports.changeNoticeStatus = async (
           status: newStatus,
         },
       },
-      { new: true, runValidators: true },
+      { runValidators: true },
     );
   } catch (error) {
     if (error.name === "CastError") {
@@ -61,6 +72,32 @@ exports.changeNoticeStatus = async (
   }
   if (!updatedNotice) {
     throw new ResourceUnavailableError();
+  }
+  if (updatedNotice.status !== newStatus) {
+    const auditPayload = {
+      actor: "user",
+      userId: authenticatedUserId,
+      role: authenticatedUserRole,
+      institutionId: authenticatedInstitutionId,
+      action: "NOTICE_STATUS_CHANGE",
+      resource: {
+        resourceType: "notice",
+        resourceId: updatedNotice._id,
+      },
+      changes: {
+        before: { status: updatedNotice.status },
+        after: {
+          status: newStatus,
+        },
+      },
+      reason: null,
+    };
+    createAuditEvent(auditPayload).catch((error) => {
+      console.error(
+        `[Audit Failed] Failed to record NOTICE_STATUS_CHANGE for notice ${updatedNotice._id}:`,
+        error.message || error,
+      );
+    });
   }
   return updatedNotice;
 };

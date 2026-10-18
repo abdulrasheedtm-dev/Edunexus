@@ -5,13 +5,16 @@ exports.changeUserStatusController = async (req, res, next) => {
     const authenticatedInstitutionId = req.userContext.institutionId;
     const userId = req.resolvedUserId;
     const authenticatedUserId = req.userContext.userId;
+    const authenticatedUserRole = req.userContext.role;
     const { status } = req.body;
     if (status === "inactive" && authenticatedUserId === userId) {
       throw new ForbiddenError();
     }
     await userService.changeUserStatus(
       authenticatedInstitutionId,
+      userId,
       authenticatedUserId,
+      authenticatedUserRole,
       status,
     );
     return res.sendStatus(200);

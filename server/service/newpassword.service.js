@@ -6,6 +6,9 @@ const ResourceUnavailableError = require("../errors/resourceunavailableerror");
 const InvalidRequestError = require("../errors/invalidrequest");
 const TransactionRollBackError = require("../errors/sessionrollbackerror");
 const { redisclient } = require("../config/redisconfig");
+const {
+  createAuditEvent,
+} = require("../audit.service/createauditevent.service");
 exports.updateUserAfterPasswordChange = async (data) => {
   if (!data) {
     throw new InvalidRequestError();
@@ -141,8 +144,18 @@ exports.deleteredispasswordchangesession = async (sessionId) => {
   }
   return deletedredissession;
 };
-exports.orchestratePasswordChange = async (data, sessionId) => {
-  if (!data || !sessionId) {
+exports.orchestratePasswordChange = async (
+  data,
+  sessionId,
+  authenticatedUserRole,
+  authenticatedInstitutionId,
+) => {
+  if (
+    !data ||
+    !sessionId ||
+    !authenticatedInstitutionId ||
+    !authenticatedUserRole
+  ) {
     throw new InvalidRequestError();
   }
   let rollbackdata;
@@ -152,6 +165,28 @@ exports.orchestratePasswordChange = async (data, sessionId) => {
   rollbackdata = await exports.updateUserAfterPasswordChange(data);
   try {
     sessionrollbackdata = await exports.updatePasswordSessionState(sessionId);
+    const auditPayload = {
+      actor: "user",
+      userId: data.userId,
+      role: authenticatedUserRole,
+      institutionId: authenticatedInstitutionId,
+      action: "PASSWORD_CHANGED",
+      resource: {
+        resourceType: "user",
+        resourceId: data.userId,
+      },
+      changes: {
+        before: { mustChangePassword: previousUserState.mustChangePassword },
+        after: { mustChangePassword: true },
+      },
+      reason: "Necessary password change",
+    };
+    createAuditEvent(auditPayload).catch((error) => {
+      console.error(
+        `[Audit Failed] Failed to record PASSWORD_CHANGED for user ${data.userId}:`,
+        error.message || error,
+      );
+    });
   } catch (sessionStateError) {
     try {
       await exports.rollbackUserAfterPasswordChange(rollbackdata);

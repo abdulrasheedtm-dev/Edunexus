@@ -5,8 +5,21 @@ const InvalidRequestError = require("../../errors/invalidrequest");
 const BadRequestError = require("../../errors/badrequest");
 const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
 const ConflictError = require("../../errors/conflicterror");
-exports.createAcademicYear = async (data, authenticatedInstitutionId) => {
-  if (!data || !authenticatedInstitutionId) {
+const {
+  createAuditEvent,
+} = require("../audit.service/createauditevent.service");
+exports.createAcademicYear = async (
+  data,
+  authenticatedUserId,
+  authenticatedUserRole,
+  authenticatedInstitutionId,
+) => {
+  if (
+    !data ||
+    !authenticatedInstitutionId ||
+    !authenticatedUserId ||
+    !authenticatedUserRole
+  ) {
     throw new InvalidRequestError();
   }
   let retrievedInstitute;
@@ -75,5 +88,32 @@ exports.createAcademicYear = async (data, authenticatedInstitutionId) => {
     }
     throw new ServiceUnavailableError();
   }
+  const auditPayload = {
+    actor: "user",
+    userId: authenticatedUserId,
+    role: authenticatedUserRole,
+    institutionId: authenticatedInstitutionId,
+    action: "ACADEMIC_YEAR_CREATED",
+    resource: {
+      resourceType: "academicYear",
+      resourceId: createdAcademicYear._id,
+    },
+    changes: {
+      before: null,
+      after: {
+        label: createdAcademicYear.label,
+        startDate: createdAcademicYear.startDate,
+        endDate: createdAcademicYear.endDate,
+        status: "active",
+      },
+    },
+    reason: null,
+  };
+  createAuditEvent(auditPayload).catch((error) => {
+    console.error(
+      `[Audit Failed] Failed to record ACADEMIC_YEAR_CREATED for academicYear ${createdAcademicYear._id}:`,
+      error.message || error,
+    );
+  });
   return createdAcademicYear;
 };

@@ -5,8 +5,13 @@ const ConflictError = require("../../errors/conflicterror");
 const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
 const Institution = require("../../models/institution.model");
 const Notice = require("../../models/notice");
+const {
+  createAuditEvent,
+} = require("../audit.service/createauditevent.service");
 exports.createNotice = async (
   authenticatedInstitutionId,
+  authenticatedUserId,
+  authenticatedUserRole,
   title,
   content,
   audience,
@@ -17,7 +22,9 @@ exports.createNotice = async (
     !title ||
     !content ||
     !audience ||
-    !noticeDate
+    !noticeDate ||
+    !authenticatedUserId ||
+    !authenticatedUserRole
   ) {
     throw new InvalidRequestError();
   }
@@ -84,5 +91,32 @@ exports.createNotice = async (
     }
     throw new ServiceUnavailableError();
   }
+  const auditPayload = {
+    actor: "user",
+    userId: authenticatedUserId,
+    role: authenticatedUserRole,
+    institutionId: authenticatedInstitutionId,
+    action: "NOTICE_CREATED",
+    resource: {
+      resourceType: "notice",
+      resourceId: createdNotice._id,
+    },
+    changes: {
+      before: null,
+      after: {
+        title: createdNotice.title,
+        audience: createdNotice.audience,
+        status: createdNotice.status,
+      },
+    },
+    reason: null,
+  };
+  createAuditEvent(auditPayload).catch((error) => {
+    console.error(
+      `[Audit Failed] Failed to record NOTICE_CREATED for notice ${createdNotice._id}:`,
+      error.message || error,
+    );
+  });
+
   return createdNotice;
 };

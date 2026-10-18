@@ -1,6 +1,8 @@
 const academicYearServices = require("../service/academicyear.service/academicservicehandler");
 exports.createAcademicServiceController = async (req, res, next) => {
   const authenticatedInstitutionId = req.verifiedAccessToken.institutionId;
+  const authenticatedUserId = req.userContext.userId;
+  const authenticatedUserRole = req.userContext.role;
   const { label, startDate, endDate } = req.body;
   const data = {
     label: label,
@@ -10,6 +12,8 @@ exports.createAcademicServiceController = async (req, res, next) => {
   const createdAcademicYear =
     await academicYearServices.createAcademicYearService(
       data,
+      authenticatedUserId,
+      authenticatedUserRole,
       authenticatedInstitutionId,
     );
   const academicYearData = {
