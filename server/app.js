@@ -1,6 +1,9 @@
 require("dotenv").config();
 const express = require("express");
 const app = express();
+const http = require("http");
+const { Server } = require("socket.io");
+const server = http.createServer(app);
 const healthrouter = require("./routes/health.route");
 const authrouter = require("./routes/auth.route");
 const config = require("./config/config");
@@ -34,8 +37,9 @@ const refreshRouter = require("./routes/refresh.route");
 const logoutRouter = require("./routes/logout.route");
 const logoutAllRouter = require("./routes/logoutall.route");
 const cookieParser = require("cookie-parser");
+const { initSocket } = require("./service/socketHandler.service");
 const corsOption = {
-  origin: "http://localhost:5173",
+  origin: config.EDUNEXUS_FRONTEND_URL,
   optionsSuccessStatus: 200,
   credentials: true,
   exposedHeaders: [
@@ -80,7 +84,8 @@ async function startServer() {
   try {
     await connectDB();
     await redisconnect();
-    app.listen(config.PORT, () => {
+    initSocket(server);
+    server.listen(config.PORT, () => {
       console.log("EduNexus Backend is running");
     });
   } catch (err) {

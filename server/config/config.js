@@ -47,6 +47,11 @@ if (!process.env.EDUNEXUS_ONBOARDING_SECRET) {
     "EDUNEXUS_ONBOARDING_SECRET has not been defined in environmental variable",
   );
 }
+if (!process.env.EDUNEXUS_FRONTEND_URL) {
+  throw new Error(
+    "EDUNEXUS_FRONTEND_URL has not been defined in environmental variable",
+  );
+}
 const config = {
   PORT: process.env.PORT,
   MONGODB_URI: process.env.MONGODB_URI,
@@ -59,5 +64,6 @@ const config = {
   JWT_PASSWORD_CHANGE_ACCESS_KEY: process.env.JWT_PASSWORD_CHANGE_ACCESS_KEY,
   JWT_PASSWORD_CHANGE_ACCESS_TTL: process.env.JWT_PASSWORD_CHANGE_ACCESS_TTL,
   EDUNEXUS_ONBOARDING_SECRET: process.env.EDUNEXUS_ONBOARDING_SECRET,
+  EDUNEXUS_FRONTEND_URL: process.env.EDUNEXUS_FRONTEND_URL,
 };
 module.exports = config;

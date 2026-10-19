@@ -33,7 +33,7 @@ userRouter.get(
   getUserController.getUserController,
 );
 userRouter.patch(
-  "/user",
+  "/user/status",
   verifyAccessToken,
   authenticatedSessionVerification,
   resolveUserId,

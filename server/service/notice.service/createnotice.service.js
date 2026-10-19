@@ -5,6 +5,7 @@ const ConflictError = require("../../errors/conflicterror");
 const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
 const Institution = require("../../models/institution.model");
 const Notice = require("../../models/notice");
+const { getIo } = require("../../service/socketHandler.service");
 const {
   createAuditEvent,
 } = require("../audit.service/createauditevent.service");
@@ -117,6 +118,30 @@ exports.createNotice = async (
       error.message || error,
     );
   });
-
+  const noticePayload = {
+    title: createdNotice.title,
+    content: createdNotice.content,
+    noticeDate: createdNotice.noticeDate,
+    audience: createdNotice.audience,
+    status: createdNotice.status,
+    createdAt: createdNotice.createdAt,
+  };
+  try {
+    let targetRoom;
+    if (createdNotice.audience === "all") {
+      targetRoom = `institution:${createdNotice.institutionId}`;
+    } else if (createdNotice.audience === "teachers") {
+      targetRoom = `institution:${createdNotice.institutionId}:role:teacher`;
+    }
+    if (targetRoom) {
+      const io = getIo();
+      io.to(targetRoom).emit("NOTICE_PUBLISHED", noticePayload);
+    }
+  } catch (socketError) {
+    console.error(
+      "[SOCKET BROADCAST FAILED]:",
+      socketError.message || socketError,
+    );
+  }
   return createdNotice;
 };
