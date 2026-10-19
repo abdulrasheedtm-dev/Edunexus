@@ -103,13 +103,13 @@ exports.createsession = async (data) => {
     session = await redisclient
       .multi()
       .hSet(redissessionId, {
-        userId: data.userId,
-        sessionId: data.sessionId,
-        authVersion: data.authVersion,
-        createdAt: now,
-        lastActivityAt: now,
-        sessionState: data.sessionState,
-        currentRefreshTokenHash: data.refreshTokenHash,
+        userId: String(data.userId),
+        sessionId: String(data.sessionId),
+        authVersion: String(data.authVersion),
+        createdAt: String(now),
+        lastActivityAt: String(now),
+        sessionState: String(data.sessionState),
+        currentRefreshTokenHash: String(data.refreshTokenHash),
       })
       .expire(redissessionId, expire)
       .exec();
@@ -294,11 +294,12 @@ exports.createpasswordchangesession = async (data) => {
     passwordchangesession = await redisclient
       .multi()
       .hSet(passwordchangesessionid, {
-        userId: data.userId,
-        authVersion: data.authVersion,
-        sessionState: data.sessionState,
-        lastActivityAt: now,
-        createdAt: now,
+        userId: String(data.userId),
+        sessionId: String(data.sessionId),
+        authVersion: String(data.authVersion),
+        sessionState: String(data.sessionState),
+        lastActivityAt: String(now),
+        createdAt: String(now),
       })
       .expire(passwordchangesessionid, expire)
       .exec();
@@ -780,8 +781,10 @@ exports.refreshAuthenticationOrchestration = async (
     throw new UnauthorizedError();
   }
   const authenticatedUserId = validatedRefreshSession.userId;
-  const trustedUserContext =
-    await authorizationService.getTrusteduserContext(authenticatedUserId);
+  const trustedUserContext = await authorizationService.getTrusteduserContext(
+    authenticatedUserId,
+    validatedRefreshSession.authVersion,
+  );
   const authenticatedInstitutionId = trustedUserContext.institutionId;
   const accessTokenData = {
     userId: validatedRefreshSession.userId,
@@ -796,6 +799,8 @@ exports.refreshAuthenticationOrchestration = async (
   const accessRefreshToken = {
     accessToken: newAccessToken,
     refreshToken: rotatedrefreshToken,
+    userId: validatedRefreshSession.userId,
+    institutionId: authenticatedInstitutionId,
   };
   return accessRefreshToken;
 };

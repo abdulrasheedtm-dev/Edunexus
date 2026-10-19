@@ -96,3 +96,16 @@ exports.getIo = () => {
   }
   return io;
 };
+exports.disconnectUserSocket = async (userId) => {
+  try {
+    const io = exports.getIo();
+    if (!io) return;
+    const targetRoom = `user:${userId}`;
+    io.in(targetRoom).disconnectSockets(true);
+  } catch (socketError) {
+    console.log(
+      "[SOCKET EVICTION FAILED]:",
+      socketError.message || socketError,
+    );
+  }
+};

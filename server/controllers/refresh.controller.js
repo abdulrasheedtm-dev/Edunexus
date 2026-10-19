@@ -13,17 +13,15 @@ exports.refreshController = async (req, res, next) => {
   const { accessToken, refreshToken } = newAccessRefreshToken;
   res.cookie("refreshToken", refreshToken, {
     httpOnly: true,
-    secure: false,
+    secure: false, //(SELFNOTE) Set to true if using HTTPS in production
     sameSite: "lax",
-    maxAge: config.COOKIE_REFRESH_TTL,
+    maxAge: Number(config.COOKIE_REFRESH_TTL) * 24 * 60 * 60 * 1000,
   });
   return res.status(200).json({
     accessToken: accessToken,
     user: {
-      name: user.name,
-      userId: user._id,
-      institutionalId: user.institutionalId,
-      role: user.role,
+      userId: newAccessRefreshToken.userId,
+      institutionalId: newAccessRefreshToken.institutionId,
     },
   });
 };

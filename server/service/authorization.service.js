@@ -43,7 +43,22 @@ exports.repopulateredisSession = async (data) => {
   }
   return data.sessionId;
 };
-
+exports.getsession = async (sessionid) => {
+  if (!sessionid) {
+    throw new UnauthorizedError();
+  }
+  const redissessionid = "session:" + sessionid;
+  let redisdata = null;
+  try {
+    redisdata = await redisclient.hGetAll(redissessionid);
+  } catch {
+    throw new ServiceUnavailableError();
+  }
+  if (Object.keys(redisdata).length === 0) {
+    throw new UnauthorizedError();
+  }
+  return redisdata;
+};
 exports.getAuthenticatedSession = async (verifiedTokenData) => {
   if (!verifiedTokenData) {
     throw new UnauthorizedError();

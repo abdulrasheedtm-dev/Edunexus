@@ -8,7 +8,7 @@ const TransactionRollBackError = require("../errors/sessionrollbackerror");
 const { redisclient } = require("../config/redisconfig");
 const {
   createAuditEvent,
-} = require("../audit.service/createauditevent.service");
+} = require("../service/audit.service/createauditevent.service");
 exports.updateUserAfterPasswordChange = async (data) => {
   if (!data) {
     throw new InvalidRequestError();
@@ -176,8 +176,8 @@ exports.orchestratePasswordChange = async (
         resourceId: data.userId,
       },
       changes: {
-        before: { mustChangePassword: previousUserState.mustChangePassword },
-        after: { mustChangePassword: true },
+        before: { mustChangePassword: true },
+        after: { mustChangePassword: false },
       },
       reason: "Necessary password change",
     };

@@ -10,6 +10,9 @@ const InstitutionService = require("../service/institution.service/createinstitu
 const bcrypt = require("bcrypt");
 const Institution = require("../models/institution.model");
 const ResourceUnavailableError = require("../errors/resourceunavailableerror");
+const {
+  createAuditEvent,
+} = require("../service/audit.service/createauditevent.service");
 exports.institutionOnboarding = async (
   onboardingKey,
   institutionData,

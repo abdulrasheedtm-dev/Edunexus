@@ -105,7 +105,7 @@ exports.login = async (req, res, next) => {
     httpOnly: true,
     secure: false, //(SELFNOTE) Set to true if using HTTPS in production
     sameSite: "lax",
-    maxAge: Number(config.COOKIE_REFRESH_TTL),
+    maxAge: Number(config.COOKIE_REFRESH_TTL) * 24 * 60 * 60 * 1000,
   });
   res.status(200).json({
     accessToken: accessToken,

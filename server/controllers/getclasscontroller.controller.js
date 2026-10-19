@@ -6,8 +6,8 @@ exports.getClassController = async (req, res, next) => {
   const data = {
     status: status,
     academicYearId: academicYearId,
-    page: page,
-    limit: limit,
+    page: Number(page),
+    limit: Number(limit),
   };
   const retrievedClasses = await classServices.getClass(
     authenticatedInstitutionId,

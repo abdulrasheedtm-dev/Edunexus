@@ -8,11 +8,13 @@ const confirmPasswordValidator = require("../middleware/confirmpasswordvaliadtor
 const passwordChnangeTokenVerification = require("../middleware/passwordchangetokenverifier.middleware");
 const passwordSessionValidator = require("../middleware/passwordsessionvalidator.middleware");
 const validatorErrorCheck = require("../middleware/validationerrorcheck.middelware");
+const getAuthenticatedUserContextForPasswordChange = require("../middleware/getauthenticatedusercontextforpasswordchange");
 passwordRouter.post(
   "/change-password",
   passwordChangeIpRateLimiter,
   passwordChnangeTokenVerification,
   passwordSessionValidator,
+  getAuthenticatedUserContextForPasswordChange,
   passwordChangeSessionRateLimiter,
   passwordValidator,
   confirmPasswordValidator,

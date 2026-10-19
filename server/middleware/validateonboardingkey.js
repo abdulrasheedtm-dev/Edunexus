@@ -12,7 +12,7 @@ const ValidateOnboardingKey = (req, res, next) => {
   ) {
     throw new InvalidRequestError();
   }
-  req.verifiedKey = key;
+  req.verifiedKey = providedKey;
   next();
 };
 module.exports = ValidateOnboardingKey;
