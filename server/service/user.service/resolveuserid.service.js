@@ -11,7 +11,7 @@ exports.resolveUserId = async (authenticatedInstitutionId, institutionalId) => {
     retrievedUser = await User.findOne({
       institutionId: authenticatedInstitutionId,
       institutionalId: institutionalId,
-    }).select("_id institutionId");
+    }).select("_id institutionId role");
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -24,6 +24,7 @@ exports.resolveUserId = async (authenticatedInstitutionId, institutionalId) => {
   const data = {
     institutionId: retrievedUser.institutionId.toString(),
     userId: retrievedUser._id.toString(),
+    role: retrievedUser.role,
   };
   return data;
 };

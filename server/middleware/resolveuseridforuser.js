@@ -8,6 +8,7 @@ const userIdResolver = async (req, res, next) => {
   );
   req.resolvedUserId = retrievedUser.userId;
   req.resolvedInstitutionId = retrievedUser.institutionId;
+  req.resolvedRole = retrievedUser.role;
   next();
 };
 module.exports = userIdResolver;

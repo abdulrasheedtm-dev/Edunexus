@@ -25,8 +25,7 @@ const validateTeacherCredentials = [
   body("qualification")
     .customSanitizer((val) => {
       if (Array.isArray(val)) return val;
-      if (typeof val === "string" && val.length.trim().length > 0)
-        return [val.trim()];
+      if (typeof val === "string" && val.trim().length > 0) return [val.trim()];
       return [];
     })
     .isArray({ min: 1 })

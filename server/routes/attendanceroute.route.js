@@ -11,6 +11,7 @@ const attendanceCreateTargetScope = require("../middleware/attendancecreatetarge
 const attendanceExistingTargetScope = require("../middleware/attendanceexistingtargetscope");
 const resolveAttendanceId = require("../middleware/resolveattendanceid");
 const resolveAttendanceContext = require("../middleware/resolveattendancecontext");
+const resolveAttendanceContextForNormalFlow = require("../middleware/resolveattendancefornormalflow");
 const createAttendanceController = require("../controllers/createattendancecontroller.controller");
 const getAttendanceController = require("../controllers/getattendancecontroller.controller");
 const changeAttendanceStatusController = require("../controllers/changeattendancecontroller.controller");
@@ -34,7 +35,7 @@ attendanceRouter.get(
   verifyAccessToken,
   authenticatedSessionVerification,
   authenticatedUserContext,
-  resolveAttendanceContext,
+  resolveAttendanceContextForNormalFlow,
   collectionTargetScope,
   scopeContext,
   scopeAuthorization,
@@ -46,7 +47,6 @@ attendanceRouter.patch(
   verifyAccessToken,
   authenticatedSessionVerification,
   authenticatedUserContext,
-  resolveAttendanceContext,
   resolveAttendanceId,
   scopeContext,
   attendanceExistingTargetScope,

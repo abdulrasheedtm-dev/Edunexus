@@ -2,7 +2,7 @@ const studentEnrollmentServices = require("../service/studentenrollment.service/
 exports.changeStudentEnrollmentStatusController = async (req, res, next) => {
   const authenticatedInstitutionId = req.verifiedAccessToken.institutionId;
   const studentEnrollmentId = req.resolvedStudentEnrollmentId;
-  const { status } = req.query;
+  const { status } = req.body;
   const data = {
     enrollmentId: studentEnrollmentId,
     status: status,

@@ -1,6 +1,7 @@
 const UnauthorizedError = require("../errors/unauthorizederror");
 const authService = require("../service/auth.service");
 const config = require("../config/config");
+const User = require("../models/user.model");
 exports.refreshController = async (req, res, next) => {
   const validatedRefreshSession = req.validatedRefreshSession;
   if (!validatedRefreshSession) {
@@ -10,6 +11,10 @@ exports.refreshController = async (req, res, next) => {
     await authService.refreshAuthenticationOrchestration(
       validatedRefreshSession,
     );
+  const userData = User.findOne({
+    institutionId: newAccessRefreshToken.institutionId,
+    _id: newAccessRefreshToken.userId,
+  }).select("name role institutionalId _id");
   const { accessToken, refreshToken } = newAccessRefreshToken;
   res.cookie("refreshToken", refreshToken, {
     httpOnly: true,
@@ -20,8 +25,10 @@ exports.refreshController = async (req, res, next) => {
   return res.status(200).json({
     accessToken: accessToken,
     user: {
-      userId: newAccessRefreshToken.userId,
-      institutionalId: newAccessRefreshToken.institutionId,
+      name: userData.name,
+      userId: userData._id.toString(),
+      institutionalId: userData.institutionalId,
+      role: userData.role,
     },
   });
 };

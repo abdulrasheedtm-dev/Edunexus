@@ -7,14 +7,27 @@ const ConflictError = require("../../errors/conflicterror");
 const bcrypt = require("bcrypt");
 const Institution = require("../../models/institution.model");
 const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
+const {
+  createAuditEvent,
+} = require("../audit.service/createauditevent.service");
 exports.createUser = async (
   authenticatedInstitutionId,
+  authenticatedUserId,
+  authenticatedUserRole,
   name,
   email,
   password,
   role,
 ) => {
-  if (!authenticatedInstitutionId || !name || !email || !password || !role) {
+  if (
+    !authenticatedInstitutionId ||
+    !name ||
+    !email ||
+    !password ||
+    !role ||
+    !authenticatedUserId ||
+    !authenticatedUserRole
+  ) {
     throw new InvalidRequestError();
   }
   let retrievedInstitution;
@@ -69,6 +82,33 @@ exports.createUser = async (
     }
     throw new ServiceUnavailableError();
   }
+  const auditPayload = {
+    actor: "user",
+    userId: authenticatedUserId,
+    role: authenticatedUserRole,
+    institutionId: authenticatedInstitutionId,
+    action: "USER_CREATED",
+    resource: {
+      resourceType: "user",
+      resourceId: createdUser._id.toString(),
+    },
+    changes: {
+      before: null,
+      after: {
+        institutionalId: createdUser.institutionalId,
+        name: createdUser.name,
+        role: createdUser.role,
+        status: createdUser.status,
+      },
+    },
+    reason: null,
+  };
+  createAuditEvent(auditPayload).catch((error) => {
+    console.error(
+      `[Audit Failed] Failed to record USER_CREATED for user ${createdUser._id}:`,
+      error.message || error,
+    );
+  });
   const returnData = {
     institutionalId: createdUser.institutionalId,
     name: createdUser.name,

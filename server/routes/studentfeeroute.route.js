@@ -33,7 +33,7 @@ studentFeeRouter.post(
   permissionEvaluator(requiredCreatePermission),
   createStudentFeeController.createStudentFeeController,
 );
-studentFeeRouter.post(
+studentFeeRouter.get(
   "/feeobligation",
   verifyAccessToken,
   authenticatedSessionVerification,

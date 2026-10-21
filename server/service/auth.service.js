@@ -11,7 +11,6 @@ const passwordChangeSessiondb = require("../models/passwordchangesession.model")
 const authorizationService = require("../service/authorization.service");
 const InvalidRequestError = require("../errors/invalidrequestpayload");
 const ResourceUnavailableError = require("../errors/resourceunavailableerror");
-const { now } = require("mongoose");
 exports.generateaccesstoken = (data) => {
   if (!data) {
     throw new InvalidAuthenticationError("Invalid Authentication.");
@@ -599,6 +598,7 @@ exports.validateRefreshSession = async (
     throw new UnauthorizedError();
   }
   const graceWindow = 15 * 1000;
+  const now = Date.now();
   let validatedRefreshSession;
   validatedRefreshSession =
     await authorizationService.getAuthenticatedSession(verifiedrefreshtoken);

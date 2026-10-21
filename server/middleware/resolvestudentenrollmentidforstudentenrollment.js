@@ -3,13 +3,13 @@ const studentEnrollmentIdResolver = async (req, res, next) => {
   const authenticatedInstitutionId = req.verifiedAccessToken.institutionId;
   const academicYearId = req.resolvedAcademicYearId;
   const studentId = req.resolvedStudentId;
-  const { status } = req.body;
+  const { currentStatus } = req.body;
   const retrievedStudentEnrollment =
     await resolveStudentEnrollmentId.resolveStudentEnrollmentId(
       authenticatedInstitutionId,
       studentId,
       academicYearId,
-      status,
+      currentStatus,
     );
   req.resolvedStudentEnrollmentId =
     retrievedStudentEnrollment.studentEnrollmentId;

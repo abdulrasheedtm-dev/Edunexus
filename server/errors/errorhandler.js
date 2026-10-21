@@ -5,7 +5,7 @@ const sanitizeErrors = (details) => {
   }
   return details.map((items) => {
     if (items && SENSITIVEFIELDS.includes(items.path)) {
-      const { values, ...rest } = items;
+      const { value, ...rest } = items;
       return { ...rest, value: "[REDACTED]" };
     }
     return items;
@@ -21,13 +21,13 @@ const errorhandler = (err, req, res, next) => {
       err.stack || err,
     );
   }
-  const isOptional = Boolean(err.statusCode && err.statusCode < 500);
-  const clientInfo = isOptional
+  const isOperational = Boolean(err.statusCode && err.statusCode < 500);
+  const clientInfo = isOperational
     ? err.message || "Request failed"
     : "Internal server error";
   const responsepayload = {
     error: true,
-    message: err.message || "Something went wrong",
+    message: clientInfo,
   };
   if (err.error && err.error.length > 0) {
     responsepayload.details = sanitizeErrors(err.error);

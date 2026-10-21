@@ -3,6 +3,7 @@ const InvalidRequestError = require("../../errors/invalidrequest");
 const ResourceUnavailableError = require("../../errors/resourceunavailableerror");
 const Institution = require("../../models/institution.model");
 const StudentFee = require("../../models/studentfee");
+const BadRequestError = require("../../errors/badrequest");
 exports.getStudentFee = async (authenticatedInstitutionId, data) => {
   if (!authenticatedInstitutionId) {
     throw new InvalidRequestError();
