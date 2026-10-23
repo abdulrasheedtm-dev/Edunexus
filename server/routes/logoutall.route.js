@@ -2,10 +2,12 @@ const express = require("express");
 const logoutAllRouter = express.Router();
 const verifyAccessToken = require("../middleware/verifyaccesstoken");
 const logoutAllController = require("../controllers/logoutalldevices.controller");
-const logoutAllRateLimiter = require("../middleware/logoutallratelimiter");
+const {
+  logoutLogoutAllIpRateLimter,
+} = require("../middleware/globalauthratelimiter");
 logoutAllRouter.post(
   "/logout-all",
-  logoutAllRateLimiter,
+  logoutLogoutAllIpRateLimter,
   verifyAccessToken,
   logoutAllController.logoutAllDevicesController,
 );

@@ -96,7 +96,7 @@ exports.createsession = async (data) => {
   }
   const redissessionId = "session:" + data.sessionId;
   const now = Date.now().toString();
-  const expire = 8 * 24 * 60 * 60;
+  const expire = 7 * 24 * 60 * 60;
   let session = null;
   try {
     session = await redisclient
@@ -510,10 +510,11 @@ exports.verifyrefreshtoken = (refreshToken) => {
   ) {
     throw new UnauthorizedError();
   }
+  const authVersion = Number(verifiedrefreshtoken.authVersion);
   if (
-    typeof verifiedrefreshtoken.authVersion !== "number" ||
-    verifiedrefreshtoken.authVersion <= 0 ||
-    !Number.isInteger(verifiedrefreshtoken.authVersion)
+    typeof authVersion !== "number" ||
+    authVersion <= 0 ||
+    !Number.isInteger(authVersion)
   ) {
     throw new UnauthorizedError();
   }

@@ -3,11 +3,15 @@ const refreshRouter = express.Router();
 const verifyRefreshToken = require("../middleware/verifyrefreshtoken");
 const validateRefreshToken = require("../middleware/validaterefreshtoken");
 const refreshController = require("../controllers/refresh.controller");
-const refreshRateLimiter = require("../middleware/refreshratelimiter");
+const {
+  refreshIpRateLimiter,
+  refreshSessionRateLimiter,
+} = require("../middleware/globalauthratelimiter");
 refreshRouter.post(
   "/refresh",
-  refreshRateLimiter,
+  refreshIpRateLimiter,
   verifyRefreshToken,
+  refreshSessionRateLimiter,
   validateRefreshToken,
   refreshController.refreshController,
 );

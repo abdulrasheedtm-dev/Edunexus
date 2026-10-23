@@ -1,12 +1,16 @@
 const express = require("express");
 const authRouter = express.Router();
 const authController = require("../controllers/auth.controller");
-const loginRateLimiter = require("../middleware/loginratelimiter");
+const {
+  loginAccountRateLimiter,
+  loginIpRateLimiter,
+} = require("../middleware/globalauthratelimiter");
 const indentifiervalidator = require("../middleware/identifiervalidator.middleware");
 const passwordvalidator = require("../middleware/passwordvalidator.middleware");
 authRouter.post(
   "/login",
-  loginRateLimiter,
+  loginIpRateLimiter,
+  loginAccountRateLimiter,
   indentifiervalidator,
   passwordvalidator,
   authController.login,

@@ -108,7 +108,8 @@ exports.getAuthenticatedSession = async (verifiedTokenData) => {
   if (
     redisSession.userId !== verifiedTokenData.userId ||
     redisSession.sessionId !== verifiedTokenData.sessionId ||
-    Number(redisSession.authVersion) !== verifiedTokenData.authVersion ||
+    Number(redisSession.authVersion) !==
+      Number(verifiedTokenData.authVersion) ||
     redisSession.sessionState !== "active"
   ) {
     throw new UnauthorizedError();
