@@ -47,6 +47,7 @@ attendanceRouter.patch(
   verifyAccessToken,
   authenticatedSessionVerification,
   authenticatedUserContext,
+  resolveAttendanceContext,
   resolveAttendanceId,
   scopeContext,
   attendanceExistingTargetScope,

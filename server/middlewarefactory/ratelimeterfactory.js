@@ -6,7 +6,7 @@ local current=redis.call('GET',key)
 if (current and tonumber(current)>=limit) then return {0,tonumber(current)}
 end
 current=redis.call('INCR',key)
-if (tonumber(current==1)) then redis.call('EXPIRE',key,window)
+if (current==1) then redis.call('EXPIRE',key,window)
 end
 return {1,tonumber(current)}`;
 function rateLimiterFactory(

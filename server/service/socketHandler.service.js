@@ -39,46 +39,43 @@ exports.initSocket = (httpServer) => {
       }
       const decoded = jwt.verify(accessToken, config.JWT_SECRET_KEY);
       socket.user = decoded;
-      next();
       const sessionId = decoded.sessionId;
       const isExists = await redisclient.exists(`session:${sessionId}`);
       if (!isExists) {
-        throw next(new UnauthorizedError("Session Expired"));
+        return next(new UnauthorizedError("Session Expired"));
       }
+      const { userId, institutionId, authVersion } = socket.user;
+      let userCheck;
+      try {
+        userCheck = await User.findOne({
+          _id: userId,
+          institutionId: institutionId,
+          authVersion: authVersion,
+        });
+      } catch (error) {
+        if (error.name === "CastError") {
+          return next(new InvalidRequestError());
+        }
+        return next(new ServiceUnavailableError());
+      }
+      if (!userCheck) {
+        return next(new UnauthorizedError());
+      }
+      if (userCheck.status !== "active") {
+        return next(new UnauthorizedError());
+      }
+      if (userCheck.authVersion !== Number(authVersion)) {
+        return next(new UnauthorizedError());
+      }
+      socket.data = {
+        userId: userCheck._id.toString(),
+        institutionId: userCheck.institutionId.toString(),
+        role: userCheck.role,
+      };
+      return next();
     } catch (error) {
       return next(new UnauthorizedError());
     }
-  });
-  io.use(async (socket, next) => {
-    const { userId, institutionId, authVersion } = socket.user;
-    let userCheck;
-    try {
-      userCheck = await User.findOne({
-        _id: userId,
-        institutionId: institutionId,
-        authVersion: authVersion,
-      });
-    } catch (error) {
-      if (error.name === "CastError") {
-        return next(new InvalidRequestError());
-      }
-      return next(new ServiceUnavailableError());
-    }
-    if (!userCheck) {
-      return next(new UnauthorizedError());
-    }
-    if (userCheck.status !== "active") {
-      return next(new UnauthorizedError());
-    }
-    if (userCheck.authVersion !== Number(authVersion)) {
-      return next(new UnauthorizedError());
-    }
-    socket.data = {
-      userId: userCheck._id.toString(),
-      institutionId: userCheck.institutionId.toString(),
-      role: userCheck.role,
-    };
-    return next();
   });
   io.on("connection", (socket) => {
     const { userId, institutionId, role } = socket.data;
