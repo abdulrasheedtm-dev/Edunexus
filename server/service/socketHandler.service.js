@@ -5,6 +5,7 @@ const UnauthorizedError = require("../errors/unauthorizederror");
 const InvalidRequestError = require("../errors/invalidrequest");
 const ServiceUnavailableError = require("../errors/serviceerror");
 const { Server } = require("socket.io");
+const { redisclient } = require("../config/redisconfig");
 let io = null;
 exports.initSocket = (httpServer) => {
   io = new Server(httpServer, {
@@ -39,6 +40,11 @@ exports.initSocket = (httpServer) => {
       const decoded = jwt.verify(accessToken, config.JWT_SECRET_KEY);
       socket.user = decoded;
       next();
+      const sessionId = decoded.sessionId;
+      const isExists = await redisclient.exists(`session:${sessionId}`);
+      if (!isExists) {
+        throw next(new UnauthorizedError("Session Expired"));
+      }
     } catch (error) {
       return next(new UnauthorizedError());
     }

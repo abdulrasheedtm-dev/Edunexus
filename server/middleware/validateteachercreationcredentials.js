@@ -30,17 +30,6 @@ const validateTeacherCredentials = [
     })
     .isArray({ min: 1 })
     .withMessage("At least one qualification is required"),
-  body("qualification")
-    .isString()
-    .trim()
-    .notEmpty()
-    .withMessage("qualification cannot be empty.")
-    .matches(/^[\p{L}\p{N}\s&.,'()\-\/]+$/u)
-    .withMessage(
-      "Please enter a valid qualification using only letters, numbers, spaces, and standard punctuation (&, ., ', -, /).",
-    )
-    .toArray(),
-
   body("qualification.*")
     .isString()
     .trim()

@@ -11,10 +11,13 @@ exports.refreshController = async (req, res, next) => {
     await authService.refreshAuthenticationOrchestration(
       validatedRefreshSession,
     );
-  const userData = User.findOne({
+  const userData = await User.findOne({
     institutionId: newAccessRefreshToken.institutionId,
     _id: newAccessRefreshToken.userId,
   }).select("name role institutionalId _id");
+  if (!userData) {
+    throw new UnauthorizedError();
+  }
   const { accessToken, refreshToken } = newAccessRefreshToken;
   res.cookie("refreshToken", refreshToken, {
     httpOnly: true,

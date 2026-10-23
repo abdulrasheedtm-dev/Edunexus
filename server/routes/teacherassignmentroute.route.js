@@ -11,7 +11,8 @@ const resolveDepartmentId = require("../middleware/resolvedepartmentforteachetas
 const resolveAcademicYearId = require("../middleware/resolveacademicyearidforteacherassignments");
 const resolveSubjectId = require("../middleware/resolvesubjectidforteacherassignment");
 const resolveClassId = require("../middleware/resolveclassidforteacherassignment");
-const resolveTeacherId = require("../middleware/resolveteacheridforteacher");
+const resolveUserId = require("../middleware/resolveuseridforuser");
+const resolveUserIdforGet = require("../middleware/resolveuseridforget");
 const resolveTeacherAssignmentId = require("../middleware/resolveteacherassignmentidforteacherassignment");
 const teacherAssignemntCreatTargetScope = require("../middleware/teacherassignmentcreatetargetscope");
 const teacherAssignmentExistingTargetScope = require("../middleware/teacherassignmentexistingtargetscope");
@@ -31,7 +32,7 @@ teacherAssignmentRouter.post(
   resolveAcademicYearId,
   resolveClassId,
   resolveSubjectId,
-  resolveTeacherId,
+  resolveUserId,
   teacherAssignemntCreatTargetScope,
   scopeAuthorization,
   permissionEvaluator(requiredCreatePermission),
@@ -42,7 +43,7 @@ teacherAssignmentRouter.get(
   verifyAccessToken,
   authenticatedSessionVerification,
   authenticatedUserContext,
-  resolveTeacherId,
+  resolveUserIdforGet,
   scopeContext,
   collectionTargetScope,
   scopeAuthorization,
@@ -59,7 +60,7 @@ teacherAssignmentRouter.patch(
   resolveAcademicYearId,
   resolveClassId,
   resolveSubjectId,
-  resolveTeacherId,
+  resolveUserId,
   resolveTeacherAssignmentId,
   teacherAssignmentExistingTargetScope,
   scopeAuthorization,

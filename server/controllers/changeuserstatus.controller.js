@@ -16,8 +16,8 @@ exports.changeUserStatusController = async (req, res, next) => {
       throw new ForbiddenError();
     }
     if (
-      authenticatedUserRole === "principle" &&
-      (role === "principle" || role === "owner")
+      authenticatedUserRole === "principal" &&
+      (role === "principal" || role === "owner")
     ) {
       throw new ForbiddenError();
     }

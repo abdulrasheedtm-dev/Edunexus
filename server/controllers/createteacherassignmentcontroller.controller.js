@@ -4,7 +4,7 @@ exports.createTeacherAssigmentController = async (req, res, next) => {
   const academicYearId = req.resolvedAcademicYearId;
   const subjectId = req.resolvedSubjectId;
   const classId = req.resolvedClassId;
-  const teacherId = req.resolvedTeacherId;
+  const teacherId = req.resolvedUserId;
   const data = {
     teacherId: teacherId,
     subjectId: subjectId,

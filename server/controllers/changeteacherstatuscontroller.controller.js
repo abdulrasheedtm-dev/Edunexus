@@ -1,7 +1,7 @@
 const teacherServices = require("../service/teacher.service/teacherservicehandler");
 exports.changeTeacherStatusController = async (req, res, next) => {
   const authenticatedInstitutionId = req.verifiedAccessToken.institutionId;
-  const authenticatedUserId = req.resolvedTeacherId;
+  const authenticatedUserId = req.resolvedUserId;
   const { status } = req.body;
   const data = {
     status: status,

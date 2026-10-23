@@ -8,7 +8,7 @@ const scopeContext = require("../middleware/extractscopecontextresolver");
 const scopeAuthorization = require("../middleware/scopeauthorization");
 const collectionTargetScope = require("../middleware/collectiontargetscope");
 const teacherTargetScope = require("../middleware/teachertargetscope");
-const resolveTeacherId = require("../middleware/resolveteacheridforteacher");
+const resolveUserId = require("../middleware/resolveuseridforuser");
 const validateTeacherCreationCredentials = require("../middleware/validateteachercreationcredentials");
 const createTeacherController = require("../controllers/createteachercontroller.controller");
 const getTeacherController = require("../controllers/getteachercontroller.controller");
@@ -23,7 +23,7 @@ teacherRouter.post(
   authenticatedSessionVerification,
   authenticatedUserContext,
   scopeContext,
-  resolveTeacherId,
+  resolveUserId,
   teacherTargetScope,
   scopeAuthorization,
   permissionEvaluator(requiredCreatePermission),
@@ -47,7 +47,7 @@ teacherRouter.patch(
   authenticatedSessionVerification,
   authenticatedUserContext,
   scopeContext,
-  resolveTeacherId,
+  resolveUserId,
   teacherTargetScope,
   scopeAuthorization,
   permissionEvaluator(requiredUpdatePermission),
@@ -60,7 +60,7 @@ teacherRouter.patch(
   authenticatedSessionVerification,
   authenticatedUserContext,
   scopeContext,
-  resolveTeacherId,
+  resolveUserId,
   teacherTargetScope,
   scopeAuthorization,
   permissionEvaluator(requiredUpdatePermission),

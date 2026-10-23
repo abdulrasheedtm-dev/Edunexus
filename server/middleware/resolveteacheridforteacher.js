@@ -6,7 +6,7 @@ const teacherIdResolver = async (req, res, next) => {
     authenticatedInstitutionId,
     institutionalId,
   );
-  req.resolvedTeacherId = retrievedTeacher.teacherId;
+  req.resolvedTeacherId = retrievedTeacher;
   next();
 };
 module.exports = teacherIdResolver;

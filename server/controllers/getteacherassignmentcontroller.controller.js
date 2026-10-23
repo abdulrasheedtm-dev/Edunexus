@@ -1,7 +1,7 @@
 const teacherAssignmentServices = require("../service/teacherAssignment.service/teacherassignmenthandler");
 exports.getTeacherAssignmentController = async (req, res, next) => {
   const authenticatedInstitutionId = req.verifiedAccessToken.institutionId;
-  const teacherId = req.resolvedTeacherId;
+  const teacherId = req.resolvedUserId;
   const retrievedTeacherAssignment =
     await teacherAssignmentServices.getTeacherAssignment(
       teacherId,
