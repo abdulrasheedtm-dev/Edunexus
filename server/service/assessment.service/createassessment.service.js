@@ -130,7 +130,6 @@ exports.createAssessment = async (
   if (isNaN(checkValidDate.getTime())) {
     throw new BadRequestError();
   }
-  checkValidDate.setHours(0, 0, 0, 0);
   if (
     checkValidDate < retrievedAcademicYear.startDate ||
     checkValidDate > retrievedAcademicYear.endDate

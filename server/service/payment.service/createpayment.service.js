@@ -8,6 +8,7 @@ const Institution = require("../../models/institution.model");
 const Payment = require("../../models/payment");
 const StudentFee = require("../../models/studentfee");
 const mongoose = require("mongoose");
+const Student = require("../../models/student");
 const {
   createAuditEvent,
 } = require("../audit.service/createauditevent.service");
@@ -163,7 +164,18 @@ exports.createPayment = async (
     session.endSession();
   }
   const status = createdPayment.status;
-  const studentId = createdPayment.studentId;
+  let studentId;
+  try {
+    studentId = await Student.findOne({
+      institutionId: authenticatedInstitutionId,
+      _id: createdPayment.studentId,
+    }).select("institutionalId");
+  } catch (error) {
+    if (error.name === "CastError") {
+      throw new InvalidRequestError();
+    }
+    throw new ServiceUnavailableError();
+  }
   const auditPayload = {
     actor: "user",
     userId: authenticatedUserId,
@@ -180,7 +192,7 @@ exports.createPayment = async (
         amount: amount,
         paymentMethod: paymentMethod,
         status: status,
-        studentId: studentId,
+        studentId: studentId.institutionalId,
       },
     },
     reason: null,

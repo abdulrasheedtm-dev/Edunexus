@@ -1,7 +1,7 @@
 const noticeServices = require("../service/notice.service/noticeservicehandler");
 exports.getNoticeController = async (req, res, next) => {
   const authenticatedInstitutionId = req.verifiedAccessToken.institutionId;
-  let { page, title } = req.query;
+  let { page, limit, title } = req.query;
   page = Math.max(1, parseInt(page, 10) || 1);
   limit = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
   const data = {

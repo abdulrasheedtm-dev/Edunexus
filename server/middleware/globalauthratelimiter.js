@@ -58,6 +58,13 @@ const logoutLogoutAllIpRateLimter = rateLimiterFactory(redisclient, {
   window: FIFTEEN_MINUTES,
   message: "Too many logout requests from this network.",
 });
+const onboardingIpRateLimter = rateLimiterFactory(redisclient, {
+  name: "onboarding:ip",
+  keyFn: (req) => req.ip,
+  max: 5,
+  window: FIFTEEN_MINUTES,
+  message: "Too many onboarding requests from this network.",
+});
 
 module.exports = {
   loginAccountRateLimiter,
@@ -67,4 +74,5 @@ module.exports = {
   changePasswordIpRateLimiter,
   changepasswordSessionLimiter,
   logoutLogoutAllIpRateLimter,
+  onboardingIpRateLimter,
 };

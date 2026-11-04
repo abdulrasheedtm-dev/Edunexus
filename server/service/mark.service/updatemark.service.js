@@ -102,24 +102,26 @@ exports.updateMark = async (
   if (validatedMarks < 0 || validatedMarks > retrievedAssessment.maximumMark) {
     throw new BadRequestError();
   }
-  let retrievedTeacherAssignment;
-  try {
-    retrievedTeacherAssignment = await TeacherAssignment.findOne({
-      institutionId: authenticatedInstitutionId,
-      teacherId: authenticatedUserId,
-      classId: retrievedAssessment.classId,
-      subjectId: retrievedAssessment.subjectId,
-      academicYearId: retrievedAssessment.academicYearId,
-      status: "active",
-    });
-  } catch (error) {
-    if (error.name === "CastError") {
-      throw new InvalidRequestError();
+  if (retrievedUser.role === "teacher") {
+    let retrievedTeacherAssignment;
+    try {
+      retrievedTeacherAssignment = await TeacherAssignment.findOne({
+        institutionId: authenticatedInstitutionId,
+        teacherId: authenticatedUserId,
+        classId: retrievedAssessment.classId,
+        subjectId: retrievedAssessment.subjectId,
+        academicYearId: retrievedAssessment.academicYearId,
+        status: "active",
+      });
+    } catch (error) {
+      if (error.name === "CastError") {
+        throw new InvalidRequestError();
+      }
+      throw new ServiceUnavailableError();
     }
-    throw new ServiceUnavailableError();
-  }
-  if (!retrievedTeacherAssignment) {
-    throw new ResourceUnavailableError();
+    if (!retrievedTeacherAssignment) {
+      throw new ResourceUnavailableError();
+    }
   }
   let updatedMarkRecord;
   try {

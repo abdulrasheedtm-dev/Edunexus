@@ -58,10 +58,11 @@ exports.verifytoken = (token) => {
   ) {
     throw new UnauthorizedError();
   }
+  const authVersion = Number(verifiedtoken.authVersion);
   if (
-    typeof verifiedtoken.authVersion !== "number" ||
-    verifiedtoken.authVersion <= 0 ||
-    !Number.isInteger(verifiedtoken.authVersion)
+    typeof authVersion !== "number" ||
+    authVersion <= 0 ||
+    !Number.isInteger(authVersion)
   ) {
     throw new UnauthorizedError();
   }

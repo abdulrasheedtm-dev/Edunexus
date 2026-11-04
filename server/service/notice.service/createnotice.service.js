@@ -64,7 +64,6 @@ exports.createNotice = async (
   if (isNaN(validatedNoticeDate.getTime())) {
     throw new BadRequestError();
   }
-  validatedNoticeDate.setHours(0, 0, 0, 0);
   let createdNotice;
   const allowedAudience = ["all", "teachers", "students", "parents"];
   if (!allowedAudience.includes(audience)) {

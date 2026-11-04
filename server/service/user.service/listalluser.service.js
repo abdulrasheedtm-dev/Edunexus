@@ -8,7 +8,7 @@ exports.listUsers = async (authenticatedInstitutionId, data) => {
   }
   let page = 1;
   let limit = 10;
-  let maxLimit = 50;
+  let maxLimit = 100;
   let skip;
   let query = { institutionId: authenticatedInstitutionId };
   if (data) {

@@ -48,7 +48,7 @@ exports.getPayment = async (authenticatedInstitutionId, data) => {
   }
   let retrievedPayment;
   try {
-    retrievedPayment = await Payment.findOne({
+    retrievedPayment = await Payment.find({
       institutionId: authenticatedInstitutionId,
     })
       .sort({ createdAt: -1 })
@@ -65,23 +65,37 @@ exports.getPayment = async (authenticatedInstitutionId, data) => {
     throw new ServiceUnavailableError();
   }
   const totalPages = Math.ceil(totalPayments / limit);
-  const retrievedPayments = retrievedPayment.map((payments) => ({
-    name: payments.studentId?.name,
-    amount: payments.amount,
-    paymentId: payments.paymentId,
-    paymentMethod: payments.paymentMethod,
-    transactionReference: payments.transactionReference,
-    paidAt: payments.paidAt,
-    status: payments.status,
-  }));
-  let returnData = {
-    data: retrievedPayments,
-    pagination: {
-      page: page,
-      limit: limit,
-      total: totalPayments,
-      totalPages: totalPages,
-    },
-  };
-  return returnData;
+  if (retrievedPayment) {
+    const retrievedPayments = retrievedPayment.map((payments) => ({
+      name: payments.studentId?.name,
+      amount: payments.amount,
+      paymentId: payments.paymentId,
+      paymentMethod: payments.paymentMethod,
+      transactionReference: payments.transactionReference,
+      paidAt: payments.paidAt,
+      status: payments.status,
+    }));
+    let returnData = {
+      data: retrievedPayments,
+      pagination: {
+        page: page,
+        limit: limit,
+        total: totalPayments,
+        totalPages: totalPages,
+      },
+    };
+    return returnData;
+  }
+  if (!retrievedPayment) {
+    let returnData = {
+      data: [],
+      pagination: {
+        page: page,
+        limit: limit,
+        total: totalPayments,
+        totalPages: totalPages,
+      },
+    };
+    return returnData;
+  }
 };

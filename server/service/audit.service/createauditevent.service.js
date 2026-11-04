@@ -3,6 +3,8 @@ const ServiceUnavailableError = require("../../errors/serviceerror");
 const InvalidRequestError = require("../../errors/invalidrequest");
 const BadRequestError = require("../../errors/badrequest");
 const ConflictError = require("../../errors/conflicterror");
+const User = require("../../models/user.model");
+const nanoid = require("nanoid");
 exports.createAuditEvent = async (auditData) => {
   if (
     !auditData ||
@@ -11,6 +13,18 @@ exports.createAuditEvent = async (auditData) => {
     !auditData.actor
   ) {
     throw new InvalidRequestError();
+  }
+  let userInstitutionalId;
+  try {
+    userInstitutionalId = await User.findOne({
+      institutionId: auditData.institutionId,
+      _id: auditData.userId,
+    }).select("institutionalId");
+  } catch (error) {
+    if (error.name === "CastError") {
+      throw new InvalidRequestError();
+    }
+    throw new ServiceUnavailableError();
   }
   let savedAuditEvent;
   let event = {};
@@ -21,6 +35,7 @@ exports.createAuditEvent = async (auditData) => {
     event.actor = auditData.actor;
     event.userId = auditData.userId;
     event.role = auditData.role;
+    event.usersIntitutionalId = userInstitutionalId.institutionalId;
   } else if (auditData.actor === "system") {
     event.actor = auditData.actor;
   } else {
@@ -33,9 +48,11 @@ exports.createAuditEvent = async (auditData) => {
     event.resource = {
       resourceType: auditData.resource.resourceType,
       resourceId: auditData.resource.resourceId,
+      publicResourceId: nanoid.nanoid(),
     };
   }
   event.institutionId = auditData.institutionId;
+  event.publicEventId = nanoid.nanoid();
   event.action = auditData.action;
   event.reason = auditData.reason;
   if (auditData.changes) {

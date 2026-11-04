@@ -141,8 +141,25 @@ exports.queryAuditEvents = async (authenticatedInstitutionId, data) => {
     throw new ServiceUnavailableError();
   }
   let totalPages = Math.ceil(totalNumberOfEntries / limit);
+  const publicAuditData = retrievedAuditEvents.map((audit) => ({
+    resource: {
+      resourceType: audit.resource.resourceType,
+      publicResourceId: audit.resource.publicResourceId,
+    },
+    changes: {
+      before: audit.changes.before,
+      after: audit.changes.after,
+    },
+    publicEventId: audit.publicEventId,
+    actor: audit.actor,
+    usersIntitutionalId: audit.usersIntitutionalId,
+    role: audit.role,
+    action: audit.action,
+    reason: audit.reason,
+    createdAt: audit.createdAt,
+  }));
   let eventData = {
-    data: retrievedAuditEvents,
+    data: publicAuditData,
     pagination: {
       page: page,
       limit: limit,

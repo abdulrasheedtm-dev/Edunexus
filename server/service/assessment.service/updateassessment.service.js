@@ -72,7 +72,6 @@ exports.updateAssessment = async (
     if (isNaN(assessmentDate.getTime())) {
       throw new BadRequestError();
     }
-    assessmentDate.setHours(0, 0, 0, 0);
     let retrievedAcademicYear;
     try {
       retrievedAcademicYear = await AcademicYear.findOne({

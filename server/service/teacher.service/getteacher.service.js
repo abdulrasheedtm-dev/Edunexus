@@ -65,7 +65,7 @@ exports.getTeacher = async (authenticatedInstitutionId, data) => {
     pagination: {
       page: page,
       limit: limit,
-      total: totalStudents,
+      total: totalTeachers,
       totalPages: totalPages,
     },
   };

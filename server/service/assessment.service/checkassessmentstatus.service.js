@@ -24,7 +24,6 @@ exports.checkAssessmentAvailability = async (
   if (isNaN(normalizedDate.getTime())) {
     throw new BadRequestError();
   }
-  normalizedDate.setHours(0, 0, 0, 0);
   let normalizedTitle = title.trim();
   if (normalizedTitle === "") {
     throw new BadRequestError();

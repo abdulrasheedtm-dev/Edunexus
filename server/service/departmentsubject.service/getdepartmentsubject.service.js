@@ -14,7 +14,7 @@ exports.getDepartmentSubject = async (
     retrievedDepartmentSubject = await DepartmentSubject.find({
       institutionId: authenticatedInstitutionId,
       departmentId: departmentId,
-    }).populate("subjectId", "name subjectCode");
+    }).populate("subjectId", "name subjectCode status");
   } catch (error) {
     if (error.name === "CastError") {
       throw new InvalidRequestError();
@@ -27,6 +27,7 @@ exports.getDepartmentSubject = async (
   const departmentsubjects = retrievedDepartmentSubject.map((subjects) => ({
     subjectCode: subjects.subjectId.subjectCode,
     name: subjects.subjectId.name,
+    status: subjects.status,
   }));
   return departmentsubjects;
 };

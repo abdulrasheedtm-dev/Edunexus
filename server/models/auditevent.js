@@ -13,6 +13,14 @@ const auditEventSchema = new mongoose.Schema(
         return this.actor === "user";
       },
     },
+    usersIntitutionalId: {
+      type: String,
+      required: [true, "user institutional id is required"],
+    },
+    publicEventId: {
+      type: String,
+      required: [true, "public event id is required"],
+    },
     role: {
       type: String,
       enum: ["owner", "principal", "admin", "accountant", "hod", "teacher"],
@@ -35,6 +43,10 @@ const auditEventSchema = new mongoose.Schema(
       },
       resourceId: {
         type: mongoose.Schema.Types.ObjectId,
+      },
+      publicResourceId: {
+        type: String,
+        required: [true, "public resource id is required"],
       },
     },
     changes: {

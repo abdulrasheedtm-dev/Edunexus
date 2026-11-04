@@ -15,7 +15,6 @@ exports.resolveNoticeId = async (
   if (isNaN(validatedNoticeDate.getTime())) {
     throw new BadRequestError();
   }
-  validatedNoticeDate.setHours(0, 0, 0, 0);
   let retrievedNotice;
   try {
     retrievedNotice = await Notice.findOne({

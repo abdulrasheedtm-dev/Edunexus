@@ -38,18 +38,6 @@ exports.createAcademicYear = async (
     throw new BadRequestError();
   }
   let retrievedAcademicData;
-  let retrievedAcademicStatus;
-  try {
-    retrievedAcademicStatus = await AcademicYear.exists({
-      institutionId: authenticatedInstitutionId,
-      status: "active",
-    });
-  } catch {
-    throw new ServiceUnavailableError();
-  }
-  if (retrievedAcademicStatus) {
-    throw new ConflictError();
-  }
   try {
     retrievedAcademicData = await AcademicYear.exists({
       institutionId: authenticatedInstitutionId,
@@ -75,7 +63,7 @@ exports.createAcademicYear = async (
       label: data.label,
       startDate: data.startDate,
       endDate: data.endDate,
-      status: "active",
+      status: "inactive",
     });
 
     await createdAcademicYear.save();

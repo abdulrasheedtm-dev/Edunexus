@@ -10,12 +10,14 @@ const TeacherAssignment = require("../../models/teacherassignment");
 const Student = require("../../models/student");
 const Assessment = require("../../models/assessment");
 const Mark = require("../../models/mark");
+const Department = require("../../models/department");
 exports.createMark = async (
   authenticatedInstitutionId,
   targetStudentId,
   assessmentId,
   marksObtained,
   authenticatedUserId,
+  departmentId,
 ) => {
   if (
     !authenticatedInstitutionId ||
@@ -23,7 +25,8 @@ exports.createMark = async (
     !assessmentId ||
     marksObtained === undefined ||
     marksObtained === null ||
-    !authenticatedUserId
+    !authenticatedUserId ||
+    !departmentId
   ) {
     throw new InvalidRequestError();
   }
@@ -112,24 +115,44 @@ exports.createMark = async (
   if (!retrievedStudentEnrollment) {
     throw new ResourceUnavailableError();
   }
-  let retrievedTeacherAssignment;
-  try {
-    retrievedTeacherAssignment = await TeacherAssignment.findOne({
-      institutionId: authenticatedInstitutionId,
-      teacherId: authenticatedUserId,
-      classId: retrievedAssessment.classId,
-      subjectId: retrievedAssessment.subjectId,
-      academicYearId: retrievedAssessment.academicYearId,
-      status: "active",
-    });
-  } catch (error) {
-    if (error.name === "CastError") {
-      throw new InvalidRequestError();
+  if (retrievedUser.role === "hod") {
+    let retrievedDepartment;
+    try {
+      retrievedDepartment = Department.findOne({
+        institutionId: authenticatedInstitutionId,
+        _id: departmentId,
+        hodUserId: authenticatedUserId,
+      });
+    } catch (error) {
+      if (error.name === "CastError") {
+        throw new InvalidRequestError();
+      }
+      throw new ServiceUnavailableError();
     }
-    throw new ServiceUnavailableError();
+    if (!retrievedDepartment) {
+      throw new BadRequestError();
+    }
   }
-  if (!retrievedTeacherAssignment) {
-    throw new ResourceUnavailableError();
+  if (retrievedUser.role === "teacher") {
+    let retrievedTeacherAssignment;
+    try {
+      retrievedTeacherAssignment = await TeacherAssignment.findOne({
+        institutionId: authenticatedInstitutionId,
+        teacherId: authenticatedUserId,
+        classId: retrievedAssessment.classId,
+        subjectId: retrievedAssessment.subjectId,
+        academicYearId: retrievedAssessment.academicYearId,
+        status: "active",
+      });
+    } catch (error) {
+      if (error.name === "CastError") {
+        throw new InvalidRequestError();
+      }
+      throw new ServiceUnavailableError();
+    }
+    if (!retrievedTeacherAssignment) {
+      throw new ResourceUnavailableError();
+    }
   }
   if (typeof marksObtained !== "number" && typeof marksObtained !== "string") {
     throw new BadRequestError();
