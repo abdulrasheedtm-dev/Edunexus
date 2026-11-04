@@ -1,327 +1,142 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { api } from "../../services/api";
-const MOCK_STUDENTS = [
-  {
-    studentId: "st_001",
-    institutionId: "inst_001",
-    institutionalId: "STU-001",
-    name: "Zara Ahmed",
-    dateOfBirth: "2008-03-15",
-    contactInformation: {
-      phone: "+92 300 1111111",
-      email: "zara@example.com",
-      address: "House 12, Street 4, Lahore",
-    },
-    status: "active",
-    createdAt: "2024-08-01T08:00:00.000Z",
-  },
-  {
-    studentId: "st_002",
-    institutionId: "inst_001",
-    institutionalId: "STU-002",
-    name: "Yusuf Rahman",
-    dateOfBirth: "2008-07-22",
-    contactInformation: {
-      phone: "+92 300 2222222",
-      email: "yusuf@example.com",
-      address: "Flat 3B, Model Town, Lahore",
-    },
-    status: "active",
-    createdAt: "2024-08-01T08:00:00.000Z",
-  },
-  {
-    studentId: "st_003",
-    institutionId: "inst_001",
-    institutionalId: "STU-003",
-    name: "Layla Farooqi",
-    dateOfBirth: "2007-11-08",
-    contactInformation: {
-      phone: "+92 300 3333333",
-      email: "layla@example.com",
-      address: "Block C, DHA, Lahore",
-    },
-    status: "active",
-    createdAt: "2024-08-01T08:00:00.000Z",
-  },
-  {
-    studentId: "st_004",
-    institutionId: "inst_001",
-    institutionalId: "STU-004",
-    name: "Omar Siddiqui",
-    dateOfBirth: "2007-05-30",
-    contactInformation: {
-      phone: "+92 300 4444444",
-      email: "omar@example.com",
-      address: "Street 9, Gulberg, Lahore",
-    },
-    status: "inactive",
-    createdAt: "2024-08-01T08:00:00.000Z",
-  },
-  {
-    studentId: "st_005",
-    institutionId: "inst_001",
-    institutionalId: "STU-005",
-    name: "Fatima Noor",
-    dateOfBirth: "2009-01-14",
-    contactInformation: {
-      phone: "+92 300 5555555",
-      email: "fatima@example.com",
-      address: "House 7, Johar Town, Lahore",
-    },
-    status: "active",
-    createdAt: "2025-08-01T08:00:00.000Z",
-  },
-];
-const MOCK_ENROLLMENTS = [
-  {
-    studentEnrollmentId: "e_001",
-    studentId: "st_001",
-    academicYearId: "ay_002",
-    academicYearLabel: "2024–25",
-    classId: "c_006",
-    className: "Grade 9-A",
-    status: "completed",
-  },
-  {
-    studentEnrollmentId: "e_002",
-    studentId: "st_001",
-    academicYearId: "ay_003",
-    academicYearLabel: "2025–26",
-    classId: "c_001",
-    className: "Grade 11-A",
-    status: "active",
-  },
-  {
-    studentEnrollmentId: "e_003",
-    studentId: "st_002",
-    academicYearId: "ay_003",
-    academicYearLabel: "2025–26",
-    classId: "c_002",
-    className: "Grade 11-B",
-    status: "active",
-  },
-  {
-    studentEnrollmentId: "e_004",
-    studentId: "st_003",
-    academicYearId: "ay_003",
-    academicYearLabel: "2025–26",
-    classId: "c_002",
-    className: "Grade 11-B",
-    status: "active",
-  },
-  {
-    studentEnrollmentId: "e_005",
-    studentId: "st_004",
-    academicYearId: "ay_002",
-    academicYearLabel: "2024–25",
-    classId: "c_006",
-    className: "Grade 9-A",
-    status: "withdrawn",
-  },
-  {
-    studentEnrollmentId: "e_006",
-    studentId: "st_005",
-    academicYearId: "ay_003",
-    academicYearLabel: "2025–26",
-    classId: "c_004",
-    className: "Grade 10-A",
-    status: "active",
-  },
-];
+import { fetchAll } from "../../services/lookups";
+import { toDay } from "../../services/format";
+import { toRejection } from "../../services/errorType";
 
-const MOCK_MODE = true;
-let mockStudents = [...MOCK_STUDENTS];
-let mockEnrollments = [...MOCK_ENROLLMENTS];
+async function loadStudents() {
+  const rows = await fetchAll("/student", {}, (r) => ({
+    rows: r?.data || [],
+    pagination: r?.pagination,
+  }));
+  return rows.map((s) => ({
+    institutionalId: s.institutionalId,
+    name: s.name,
+    dateOfBirth: toDay(s.dateOfBirth),
+    contactInformation: s.contactInformation || "",
+    status: s.status,
+  }));
+}
+
+async function loadStudentsSafe() {
+  try {
+    return await loadStudents();
+  } catch {
+    return null;
+  }
+}
+
+async function loadEnrollmentsFor(institutionalId) {
+  const res = await api.get("/studentenrollment", { institutionalId });
+  return (res?.data || []).map((e) => ({
+    className: e.className,
+    academicYear: e.academicYear ?? e.acadmicYear,
+    status: e.status,
+  }));
+}
+
+function writeStudent(type, call) {
+  return createAsyncThunk(type, async (arg, { rejectWithValue }) => {
+    try {
+      await call(arg);
+      return await loadStudentsSafe();
+    } catch (err) {
+      return rejectWithValue(toRejection(err));
+    }
+  });
+}
+
+function writeEnrollment(type, call) {
+  return createAsyncThunk(type, async (arg, { rejectWithValue }) => {
+    try {
+      await call(arg);
+      return {
+        institutionalId: arg.institutionalId,
+        list: await loadEnrollmentsFor(arg.institutionalId),
+      };
+    } catch (err) {
+      return rejectWithValue({
+        institutionalId: arg.institutionalId,
+        ...toRejection(err),
+      });
+    }
+  });
+}
+
 export const fetchStudents = createAsyncThunk(
   "students/fetchAll",
   async (_, { rejectWithValue }) => {
     try {
-      if (MOCK_MODE)
-        return await new Promise((res) =>
-          setTimeout(() => res([...mockStudents]), 500),
-        );
-      return await api.get("/students");
+      return await loadStudents();
     } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
+      return rejectWithValue(toRejection(err));
     }
   },
 );
+
+export const createStudent = writeStudent(
+  "students/create",
+  ({ name, dateOfBirth, contactInformation }) =>
+    api.postText("/student", { name, dateOfBirth, contactInformation }),
+);
+export const updateStudent = writeStudent(
+  "students/update",
+  ({ institutionalId, name, dateOfBirth, contactInformation }) =>
+    api.patchText("/student", {
+      institutionalId,
+      name,
+      dateOfBirth,
+      contactInformation,
+    }),
+);
+export const changeStudentStatus = writeStudent(
+  "students/changeStatus",
+  ({ institutionalId, status }) =>
+    api.patchText("/student/status", { institutionalId, status }),
+);
+
 export const fetchStudentEnrollments = createAsyncThunk(
   "students/fetchEnrollments",
-  async (studentId, { rejectWithValue }) => {
+  async (institutionalId, { rejectWithValue }) => {
     try {
-      if (MOCK_MODE) {
-        const enrollments = mockEnrollments.filter(
-          (e) => e.studentId === studentId,
-        );
-        return await new Promise((res) =>
-          setTimeout(() => res({ studentId, enrollments }), 400),
-        );
-      }
-      const enrollments = await api.get(`/students/${studentId}/enrollments`);
-      return { studentId, enrollments };
+      return {
+        institutionalId,
+        list: await loadEnrollmentsFor(institutionalId),
+      };
     } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
+      return rejectWithValue({ institutionalId, ...toRejection(err) });
     }
   },
 );
-export const createStudent = createAsyncThunk(
-  "students/create",
-  async (payload, { rejectWithValue }) => {
-    try {
-      if (MOCK_MODE) {
-        const student = {
-          studentId: `st_${Date.now()}`,
-          institutionId: "inst_001",
-          institutionalId: payload.institutionalId,
-          name: payload.name,
-          dateOfBirth: payload.dateOfBirth,
-          contactInformation: payload.contactInformation,
-          status: "active",
-          createdAt: new Date().toISOString(),
-        };
-        mockStudents = [student, ...mockStudents];
-        return await new Promise((res) => setTimeout(() => res(student), 500));
-      }
-      return await api.post("/students", payload);
-    } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
-    }
-  },
-);
-export const updateStudent = createAsyncThunk(
-  "students/update",
-  async ({ studentId, ...payload }, { rejectWithValue }) => {
-    try {
-      if (MOCK_MODE) {
-        mockStudents = mockStudents.map((s) =>
-          s.studentId === studentId ? { ...s, ...payload } : s,
-        );
-        return await new Promise((res) =>
-          setTimeout(
-            () => res(mockStudents.find((s) => s.studentId === studentId)),
-            500,
-          ),
-        );
-      }
-      return await api.patch(`/students/${studentId}`, payload);
-    } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
-    }
-  },
-);
-export const changeStudentStatus = createAsyncThunk(
-  "students/changeStatus",
-  async ({ studentId, status }, { rejectWithValue }) => {
-    try {
-      if (MOCK_MODE) {
-        mockStudents = mockStudents.map((s) =>
-          s.studentId === studentId ? { ...s, status } : s,
-        );
-        return await new Promise((res) =>
-          setTimeout(
-            () => res(mockStudents.find((s) => s.studentId === studentId)),
-            500,
-          ),
-        );
-      }
-      return await api.patch(`/students/${studentId}/status`, { status });
-    } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
-    }
-  },
-);
-export const createEnrollment = createAsyncThunk(
+
+export const createEnrollment = writeEnrollment(
   "students/createEnrollment",
-  async (
-    { studentId, academicYearId, classId, academicYearLabel, className },
-    { rejectWithValue },
-  ) => {
-    try {
-      if (MOCK_MODE) {
-        const enrollment = {
-          studentEnrollmentId: `e_${Date.now()}`,
-          studentId,
-          academicYearId,
-          academicYearLabel,
-          classId,
-          className,
-          status: "active",
-        };
-        mockEnrollments = [...mockEnrollments, enrollment];
-        return await new Promise((res) =>
-          setTimeout(() => res({ studentId, enrollment }), 500),
-        );
-      }
-      const enrollment = await api.post(`/students/${studentId}/enrollments`, {
-        academicYearId,
-        classId,
-      });
-      return { studentId, enrollment };
-    } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
-    }
-  },
+  ({ institutionalId, departmentCode, academicYear, className }) =>
+    api.postText(
+      "/studentenrollment",
+      { departmentCode, academicYear, className },
+      { institutionalId },
+    ),
 );
-export const changeEnrollmentStatus = createAsyncThunk(
+export const changeEnrollmentStatus = writeEnrollment(
   "students/changeEnrollmentStatus",
-  async ({ studentId, studentEnrollmentId, status }, { rejectWithValue }) => {
-    try {
-      if (MOCK_MODE) {
-        mockEnrollments = mockEnrollments.map((e) =>
-          e.studentEnrollmentId === studentEnrollmentId ? { ...e, status } : e,
-        );
-        return await new Promise((res) =>
-          setTimeout(
-            () =>
-              res({
-                studentId,
-                enrollment: mockEnrollments.find(
-                  (e) => e.studentEnrollmentId === studentEnrollmentId,
-                ),
-              }),
-            500,
-          ),
-        );
-      }
-      const enrollment = await api.patch(
-        `/students/${studentId}/enrollments/${studentEnrollmentId}/status`,
-        { status },
-      );
-      return { studentId, enrollment };
-    } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
-    }
-  },
+  ({ institutionalId, academicYear, currentStatus, status }) =>
+    api.patchText(
+      "/studentenrollment/status",
+      { academicYear, currentStatus, status },
+      { institutionalId },
+    ),
 );
+
+const EMPTY = [];
+
 const studentsSlice = createSlice({
   name: "students",
   initialState: {
     list: [],
-    enrollments: {},
     status: "idle",
     error: null,
+    enrollments: {},
   },
   reducers: {
     clearError: (state) => {
@@ -329,66 +144,52 @@ const studentsSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    const pending = (state) => {
-      state.status = "loading";
-      state.error = null;
+    const applyList = (state, action) => {
+      if (action.payload) {
+        state.list = action.payload;
+        state.status = "succeeded";
+      } else {
+        state.status = "idle";
+      }
     };
-    const rejected = (state, action) => {
-      state.status = "failed";
-      state.error = action.payload?.errorType || "default";
+    const entry = (state, id) => {
+      if (!state.enrollments[id])
+        state.enrollments[id] = { list: [], status: "idle" };
+      return state.enrollments[id];
+    };
+    const setEnrollments = (state, action) => {
+      const e = entry(state, action.payload.institutionalId);
+      e.list = action.payload.list;
+      e.status = "succeeded";
     };
     builder
-      .addCase(fetchStudents.pending, pending)
+      .addCase(fetchStudents.pending, (state) => {
+        if (state.list.length === 0) state.status = "loading";
+        state.error = null;
+      })
       .addCase(fetchStudents.fulfilled, (state, action) => {
         state.status = "succeeded";
         state.list = action.payload;
       })
-      .addCase(fetchStudents.rejected, rejected)
-      .addCase(fetchStudentEnrollments.fulfilled, (state, action) => {
-        const { studentId, enrollments } = action.payload;
-        state.enrollments[studentId] = enrollments;
+      .addCase(fetchStudents.rejected, (state, action) => {
+        if (state.list.length === 0) state.status = "failed";
+        state.error = action.payload?.errorType || "default";
       })
-      .addCase(createStudent.pending, pending)
-      .addCase(createStudent.fulfilled, (state, action) => {
-        state.status = "succeeded";
-        state.list = [action.payload, ...state.list];
+      .addCase(createStudent.fulfilled, applyList)
+      .addCase(updateStudent.fulfilled, applyList)
+      .addCase(changeStudentStatus.fulfilled, applyList)
+      .addCase(fetchStudentEnrollments.pending, (state, action) => {
+        entry(state, action.meta.arg).status = "loading";
       })
-      .addCase(createStudent.rejected, rejected)
-      .addCase(updateStudent.pending, pending)
-      .addCase(updateStudent.fulfilled, (state, action) => {
-        state.status = "succeeded";
-        state.list = state.list.map((s) =>
-          s.studentId === action.payload.studentId ? action.payload : s,
-        );
+      .addCase(fetchStudentEnrollments.fulfilled, setEnrollments)
+      .addCase(fetchStudentEnrollments.rejected, (state, action) => {
+        entry(
+          state,
+          action.payload?.institutionalId || action.meta.arg,
+        ).status = "failed";
       })
-      .addCase(updateStudent.rejected, rejected)
-      .addCase(changeStudentStatus.pending, pending)
-      .addCase(changeStudentStatus.fulfilled, (state, action) => {
-        state.status = "succeeded";
-        state.list = state.list.map((s) =>
-          s.studentId === action.payload.studentId ? action.payload : s,
-        );
-      })
-      .addCase(changeStudentStatus.rejected, rejected)
-      .addCase(createEnrollment.fulfilled, (state, action) => {
-        const { studentId, enrollment } = action.payload;
-        if (!state.enrollments[studentId]) state.enrollments[studentId] = [];
-        state.enrollments[studentId] = [
-          ...state.enrollments[studentId],
-          enrollment,
-        ];
-      })
-      .addCase(changeEnrollmentStatus.fulfilled, (state, action) => {
-        const { studentId, enrollment } = action.payload;
-        if (state.enrollments[studentId]) {
-          state.enrollments[studentId] = state.enrollments[studentId].map(
-            (e) =>
-              e.studentEnrollmentId === enrollment.studentEnrollmentId
-                ? enrollment
-                : e,
-          );
-        }
-      });
+      .addCase(createEnrollment.fulfilled, setEnrollments)
+      .addCase(changeEnrollmentStatus.fulfilled, setEnrollments);
   },
 });
 
@@ -396,6 +197,8 @@ export const { clearError } = studentsSlice.actions;
 export const selectStudentsList = (state) => state.students.list;
 export const selectStudentsStatus = (state) => state.students.status;
 export const selectStudentsError = (state) => state.students.error;
-export const selectStudentEnrollments = (studentId) => (state) =>
-  state.students.enrollments[studentId] || [];
+export const selectStudentEnrollments = (institutionalId) => (state) =>
+  state.students.enrollments[institutionalId]?.list || EMPTY;
+export const selectStudentEnrollmentsStatus = (institutionalId) => (state) =>
+  state.students.enrollments[institutionalId]?.status || "idle";
 export default studentsSlice.reducer;

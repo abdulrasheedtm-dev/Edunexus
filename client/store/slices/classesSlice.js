@@ -1,175 +1,73 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { api } from "../../services/api";
-const MOCK_CLASSES = [
-  {
-    classId: "c_001",
-    institutionId: "inst_001",
-    departmentId: "d_001",
-    academicYearId: "ay_003",
-    departmentName: "Computer Science",
-    academicYearLabel: "2025–26",
-    classCode: "CS-11A",
-    name: "Grade 11-A",
-    status: "active",
-    createdAt: "2025-08-01T08:00:00.000Z",
-  },
-  {
-    classId: "c_002",
-    institutionId: "inst_001",
-    departmentId: "d_001",
-    academicYearId: "ay_003",
-    departmentName: "Computer Science",
-    academicYearLabel: "2025–26",
-    classCode: "CS-11B",
-    name: "Grade 11-B",
-    status: "active",
-    createdAt: "2025-08-01T08:00:00.000Z",
-  },
-  {
-    classId: "c_003",
-    institutionId: "inst_001",
-    departmentId: "d_001",
-    academicYearId: "ay_003",
-    departmentName: "Computer Science",
-    academicYearLabel: "2025–26",
-    classCode: "CS-12A",
-    name: "Grade 12-A",
-    status: "active",
-    createdAt: "2025-08-01T08:00:00.000Z",
-  },
-  {
-    classId: "c_004",
-    institutionId: "inst_001",
-    departmentId: "d_002",
-    academicYearId: "ay_003",
-    departmentName: "Mathematics",
-    academicYearLabel: "2025–26",
-    classCode: "MA-10A",
-    name: "Grade 10-A",
-    status: "active",
-    createdAt: "2025-08-01T08:00:00.000Z",
-  },
-  {
-    classId: "c_005",
-    institutionId: "inst_001",
-    departmentId: "d_002",
-    academicYearId: "ay_003",
-    departmentName: "Mathematics",
-    academicYearLabel: "2025–26",
-    classCode: "MA-10B",
-    name: "Grade 10-B",
-    status: "inactive",
-    createdAt: "2025-08-01T08:00:00.000Z",
-  },
-  {
-    classId: "c_006",
-    institutionId: "inst_001",
-    departmentId: "d_003",
-    academicYearId: "ay_002",
-    departmentName: "English",
-    academicYearLabel: "2024–25",
-    classCode: "EN-09A",
-    name: "Grade 9-A",
-    status: "inactive",
-    createdAt: "2024-08-01T08:00:00.000Z",
-  },
-];
-const MOCK_MODE = true;
-let mockClasses = [...MOCK_CLASSES];
+import { loadClasses } from "../../services/lookups";
+import { toRejection } from "../../services/errorType";
+
+export const classKey = (academicYear, departmentName, className) =>
+  `${academicYear}|${departmentName}|${className}`;
+
+async function loadAll() {
+  const rows = await loadClasses();
+  return rows.map((c) => ({
+    classId: classKey(c.academicYearLabel, c.departmentName, c.name),
+    classCode: c.classCode,
+    name: c.name,
+    status: c.status,
+    departmentName: c.departmentName,
+    academicYearLabel: c.academicYearLabel,
+  }));
+}
+async function loadAllSafe() {
+  try {
+    return await loadAll();
+  } catch {
+    return null;
+  }
+}
+
+function write(type, call) {
+  return createAsyncThunk(type, async (arg, { rejectWithValue }) => {
+    try {
+      await call(arg);
+      return await loadAllSafe();
+    } catch (err) {
+      return rejectWithValue(toRejection(err));
+    }
+  });
+}
+
 export const fetchClasses = createAsyncThunk(
   "classes/fetchAll",
   async (_, { rejectWithValue }) => {
     try {
-      if (MOCK_MODE)
-        return await new Promise((res) =>
-          setTimeout(() => res([...mockClasses]), 500),
-        );
-      return await api.get("/classes");
+      return await loadAll();
     } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
+      return rejectWithValue(toRejection(err));
     }
   },
 );
-export const createClass = createAsyncThunk(
+
+export const createClass = write(
   "classes/create",
-  async (payload, { rejectWithValue }) => {
-    try {
-      if (MOCK_MODE) {
-        const cls = {
-          classId: `c_${Date.now()}`,
-          institutionId: "inst_001",
-          departmentId: payload.departmentId,
-          academicYearId: payload.academicYearId,
-          departmentName: payload.departmentName,
-          academicYearLabel: payload.academicYearLabel,
-          classCode: payload.classCode,
-          name: payload.name,
-          status: "active",
-          createdAt: new Date().toISOString(),
-        };
-        mockClasses = [cls, ...mockClasses];
-        return await new Promise((res) => setTimeout(() => res(cls), 500));
-      }
-      return await api.post("/classes", payload);
-    } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
-    }
-  },
+  ({ academicYear, departmentName, classCode, name }) =>
+    api.postText("/class", { academicYear, departmentName, classCode, name }),
 );
-export const updateClass = createAsyncThunk(
+export const updateClass = write(
   "classes/update",
-  async ({ classId, ...payload }, { rejectWithValue }) => {
-    try {
-      if (MOCK_MODE) {
-        mockClasses = mockClasses.map((c) =>
-          c.classId === classId ? { ...c, ...payload } : c,
-        );
-        return await new Promise((res) =>
-          setTimeout(
-            () => res(mockClasses.find((c) => c.classId === classId)),
-            500,
-          ),
-        );
-      }
-      return await api.patch(`/classes/${classId}`, payload);
-    } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
-    }
-  },
+  ({ academicYear, departmentName, className, name }) =>
+    api.patchText("/class", { academicYear, departmentName, className, name }),
 );
-export const changeClassStatus = createAsyncThunk(
+export const changeClassStatus = write(
   "classes/changeStatus",
-  async ({ classId, status }, { rejectWithValue }) => {
-    try {
-      if (MOCK_MODE) {
-        mockClasses = mockClasses.map((c) =>
-          c.classId === classId ? { ...c, status } : c,
-        );
-        return await new Promise((res) =>
-          setTimeout(
-            () => res(mockClasses.find((c) => c.classId === classId)),
-            500,
-          ),
-        );
-      }
-      return await api.patch(`/classes/${classId}/status`, { status });
-    } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
-    }
-  },
+  ({ academicYear, departmentName, className, status }) =>
+    api.patchText("/class/status", {
+      academicYear,
+      departmentName,
+      className,
+      status,
+    }),
 );
+
 const classesSlice = createSlice({
   name: "classes",
   initialState: {
@@ -183,41 +81,33 @@ const classesSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    const pending = (state) => {
-      state.status = "loading";
-      state.error = null;
-    };
-    const rejected = (state, action) => {
-      state.status = "failed";
-      state.error = action.payload?.errorType || "default";
-    };
-    const updateOne = (state, action) => {
-      state.status = "succeeded";
-      state.list = state.list.map((c) =>
-        c.classId === action.payload.classId ? action.payload : c,
-      );
+    const applyList = (state, action) => {
+      if (action.payload) {
+        state.list = action.payload;
+        state.status = "succeeded";
+      } else {
+        state.status = "idle";
+      }
     };
     builder
-      .addCase(fetchClasses.pending, pending)
+      .addCase(fetchClasses.pending, (state) => {
+        if (state.list.length === 0) state.status = "loading";
+        state.error = null;
+      })
       .addCase(fetchClasses.fulfilled, (state, action) => {
         state.status = "succeeded";
         state.list = action.payload;
       })
-      .addCase(fetchClasses.rejected, rejected)
-      .addCase(createClass.pending, pending)
-      .addCase(createClass.fulfilled, (state, action) => {
-        state.status = "succeeded";
-        state.list = [action.payload, ...state.list];
+      .addCase(fetchClasses.rejected, (state, action) => {
+        if (state.list.length === 0) state.status = "failed";
+        state.error = action.payload?.errorType || "default";
       })
-      .addCase(createClass.rejected, rejected)
-      .addCase(updateClass.pending, pending)
-      .addCase(updateClass.fulfilled, updateOne)
-      .addCase(updateClass.rejected, rejected)
-      .addCase(changeClassStatus.pending, pending)
-      .addCase(changeClassStatus.fulfilled, updateOne)
-      .addCase(changeClassStatus.rejected, rejected);
+      .addCase(createClass.fulfilled, applyList)
+      .addCase(updateClass.fulfilled, applyList)
+      .addCase(changeClassStatus.fulfilled, applyList);
   },
 });
+
 export const { clearError } = classesSlice.actions;
 export const selectClassesList = (state) => state.classes.list;
 export const selectClassesStatus = (state) => state.classes.status;

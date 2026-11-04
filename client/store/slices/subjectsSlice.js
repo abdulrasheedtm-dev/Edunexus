@@ -1,163 +1,62 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { api } from "../../services/api";
-const MOCK_SUBJECTS = [
-  {
-    subjectId: "s_001",
-    institutionId: "inst_001",
-    subjectCode: "PHY",
-    name: "Physics",
-    status: "active",
-    createdAt: "2024-08-01T08:00:00.000Z",
-  },
-  {
-    subjectId: "s_002",
-    institutionId: "inst_001",
-    subjectCode: "MATH",
-    name: "Mathematics",
-    status: "active",
-    createdAt: "2024-08-01T08:00:00.000Z",
-  },
-  {
-    subjectId: "s_003",
-    institutionId: "inst_001",
-    subjectCode: "ENG",
-    name: "English",
-    status: "active",
-    createdAt: "2024-08-01T08:00:00.000Z",
-  },
-  {
-    subjectId: "s_004",
-    institutionId: "inst_001",
-    subjectCode: "CS",
-    name: "Computer Science",
-    status: "active",
-    createdAt: "2024-08-01T08:00:00.000Z",
-  },
-  {
-    subjectId: "s_005",
-    institutionId: "inst_001",
-    subjectCode: "BIO",
-    name: "Biology",
-    status: "active",
-    createdAt: "2024-08-01T08:00:00.000Z",
-  },
-  {
-    subjectId: "s_006",
-    institutionId: "inst_001",
-    subjectCode: "CHEM",
-    name: "Chemistry",
-    status: "inactive",
-    createdAt: "2024-09-01T08:00:00.000Z",
-  },
-  {
-    subjectId: "s_007",
-    institutionId: "inst_001",
-    subjectCode: "HIST",
-    name: "History",
-    status: "active",
-    createdAt: "2024-09-01T08:00:00.000Z",
-  },
-  {
-    subjectId: "s_008",
-    institutionId: "inst_001",
-    subjectCode: "URDU",
-    name: "Urdu",
-    status: "active",
-    createdAt: "2024-09-01T08:00:00.000Z",
-  },
-];
-const MOCK_MODE = true;
-let mockSubjects = [...MOCK_SUBJECTS];
+import { fetchAll } from "../../services/lookups";
+import { toRejection } from "../../services/errorType";
+
+async function loadSubjects() {
+  const rows = await fetchAll("/subject", {}, (r) => ({
+    rows: r?.data || [],
+    pagination: r?.pagination,
+  }));
+  return rows.map((s) => ({
+    subjectCode: s.subjectCode,
+    name: s.name,
+    status: s.status,
+  }));
+}
+
+async function loadSubjectsSafe() {
+  try {
+    return await loadSubjects();
+  } catch {
+    return null;
+  }
+}
+
+function write(type, call) {
+  return createAsyncThunk(type, async (arg, { rejectWithValue }) => {
+    try {
+      await call(arg);
+      return await loadSubjectsSafe();
+    } catch (err) {
+      return rejectWithValue(toRejection(err));
+    }
+  });
+}
+
 export const fetchSubjects = createAsyncThunk(
   "subjects/fetchAll",
   async (_, { rejectWithValue }) => {
     try {
-      if (MOCK_MODE)
-        return await new Promise((res) =>
-          setTimeout(() => res([...mockSubjects]), 500),
-        );
-      return await api.get("/subjects");
+      return await loadSubjects();
     } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
+      return rejectWithValue(toRejection(err));
     }
   },
 );
-export const createSubject = createAsyncThunk(
-  "subjects/create",
-  async (payload, { rejectWithValue }) => {
-    try {
-      if (MOCK_MODE) {
-        const subject = {
-          subjectId: `s_${Date.now()}`,
-          institutionId: "inst_001",
-          subjectCode: payload.subjectCode,
-          name: payload.name,
-          status: "active",
-          createdAt: new Date().toISOString(),
-        };
-        mockSubjects = [subject, ...mockSubjects];
-        return await new Promise((res) => setTimeout(() => res(subject), 500));
-      }
-      return await api.post("/subjects", payload);
-    } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
-    }
-  },
+
+export const createSubject = write("subjects/create", ({ subjectCode, name }) =>
+  api.postText("/subject", { subjectCode, name }),
 );
-export const updateSubject = createAsyncThunk(
-  "subjects/update",
-  async ({ subjectId, ...payload }, { rejectWithValue }) => {
-    try {
-      if (MOCK_MODE) {
-        mockSubjects = mockSubjects.map((s) =>
-          s.subjectId === subjectId ? { ...s, ...payload } : s,
-        );
-        return await new Promise((res) =>
-          setTimeout(
-            () => res(mockSubjects.find((s) => s.subjectId === subjectId)),
-            500,
-          ),
-        );
-      }
-      return await api.patch(`/subjects/${subjectId}`, payload);
-    } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
-    }
-  },
+export const updateSubject = write("subjects/update", ({ subjectCode, name }) =>
+  api.patchText("/subject", { subjectCode, name }),
 );
-export const changeSubjectStatus = createAsyncThunk(
+export const changeSubjectStatus = write(
   "subjects/changeStatus",
-  async ({ subjectId, status }, { rejectWithValue }) => {
-    try {
-      if (MOCK_MODE) {
-        mockSubjects = mockSubjects.map((s) =>
-          s.subjectId === subjectId ? { ...s, status } : s,
-        );
-        return await new Promise((res) =>
-          setTimeout(
-            () => res(mockSubjects.find((s) => s.subjectId === subjectId)),
-            500,
-          ),
-        );
-      }
-      return await api.patch(`/subjects/${subjectId}/status`, { status });
-    } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
-    }
-  },
+  ({ subjectCode, status }) =>
+    api.patchText("/subject/status", { subjectCode, status }),
 );
+
 const subjectsSlice = createSlice({
   name: "subjects",
   initialState: {
@@ -171,41 +70,33 @@ const subjectsSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    const pending = (state) => {
-      state.status = "loading";
-      state.error = null;
-    };
-    const rejected = (state, action) => {
-      state.status = "failed";
-      state.error = action.payload?.errorType || "default";
-    };
-    const updateOne = (state, action) => {
-      state.status = "succeeded";
-      state.list = state.list.map((s) =>
-        s.subjectId === action.payload.subjectId ? action.payload : s,
-      );
+    const applyList = (state, action) => {
+      if (action.payload) {
+        state.list = action.payload;
+        state.status = "succeeded";
+      } else {
+        state.status = "idle";
+      }
     };
     builder
-      .addCase(fetchSubjects.pending, pending)
+      .addCase(fetchSubjects.pending, (state) => {
+        if (state.list.length === 0) state.status = "loading";
+        state.error = null;
+      })
       .addCase(fetchSubjects.fulfilled, (state, action) => {
         state.status = "succeeded";
         state.list = action.payload;
       })
-      .addCase(fetchSubjects.rejected, rejected)
-      .addCase(createSubject.pending, pending)
-      .addCase(createSubject.fulfilled, (state, action) => {
-        state.status = "succeeded";
-        state.list = [action.payload, ...state.list];
+      .addCase(fetchSubjects.rejected, (state, action) => {
+        if (state.list.length === 0) state.status = "failed";
+        state.error = action.payload?.errorType || "default";
       })
-      .addCase(createSubject.rejected, rejected)
-      .addCase(updateSubject.pending, pending)
-      .addCase(updateSubject.fulfilled, updateOne)
-      .addCase(updateSubject.rejected, rejected)
-      .addCase(changeSubjectStatus.pending, pending)
-      .addCase(changeSubjectStatus.fulfilled, updateOne)
-      .addCase(changeSubjectStatus.rejected, rejected);
+      .addCase(createSubject.fulfilled, applyList)
+      .addCase(updateSubject.fulfilled, applyList)
+      .addCase(changeSubjectStatus.fulfilled, applyList);
   },
 });
+
 export const { clearError } = subjectsSlice.actions;
 export const selectSubjectsList = (state) => state.subjects.list;
 export const selectSubjectsStatus = (state) => state.subjects.status;

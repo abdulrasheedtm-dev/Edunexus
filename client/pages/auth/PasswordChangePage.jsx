@@ -1,72 +1,95 @@
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Navigate } from "react-router-dom";
 import {
   changePassword,
-  logout,
+  cancelPasswordChange,
   clearError,
   selectAuthStatus,
   selectAuthError,
-  selectUser,
-  selectRole,
+  selectPasswordChangeToken,
 } from "../../store/slices/authSlice";
 import { C } from "../../src/components/ui/token";
 import { Button } from "../../src/components/ui/Button";
 import { Input } from "../../src/components/ui/Input";
-function getErrorMessage(errorType) {
-  const map = {
-    BadRequest: "New password does not meet requirements.",
-    Unauthorized: "Current password is incorrect.",
-    ServiceUnavailable: "Service unavailable. Please try again.",
-    default: "Something went wrong. Please try again.",
-  };
-  return map[errorType] || map.default;
+
+const ERROR_MESSAGES = {
+  BadRequest: "Password does not meet the requirements listed on the left.",
+  TokenExpired:
+    "Your password change session has expired. Please sign in again to start over.",
+  RateLimited: "Too many attempts. Please wait before trying again.",
+  default: "Something went wrong. Please try again.",
+};
+
+function validate(newPassword, confirmPassword) {
+  const errors = {};
+  if (!newPassword) {
+    errors.newPassword = "Password is required";
+    return errors;
+  }
+  if (newPassword.length < 8) errors.newPassword = "At least 8 characters";
+  else if (!/[A-Z]/.test(newPassword))
+    errors.newPassword = "Must include an uppercase letter";
+  else if (!/[a-z]/.test(newPassword))
+    errors.newPassword = "Must include a lowercase letter";
+  else if (!/\d/.test(newPassword)) errors.newPassword = "Must include a digit";
+  else if (!/[!@&]/.test(newPassword))
+    errors.newPassword = "Must include ! @ or &";
+  if (!confirmPassword) errors.confirmPassword = "Please confirm your password";
+  else if (newPassword !== confirmPassword)
+    errors.confirmPassword = "Passwords do not match";
+  return errors;
 }
+
 export function PasswordChangePage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const user = useSelector(selectUser);
-  const role = useSelector(selectRole);
   const authStatus = useSelector(selectAuthStatus);
   const authError = useSelector(selectAuthError);
+  const storeToken = useSelector(selectPasswordChangeToken);
   const isLoading = authStatus === "loading";
-  const [currentPassword, setCurrentPassword] = useState("");
+
+  const [passwordChangeToken] = useState(storeToken);
+
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [success, setSuccess] = useState(false);
-  function validate() {
-    const errors = {};
-    if (!currentPassword.trim())
-      errors.currentPassword = "Current password is required";
-    if (!newPassword.trim()) errors.newPassword = "New password is required";
-    if (newPassword.length < 8)
-      errors.newPassword = "Password must be at least 8 characters";
-    if (newPassword !== confirmPassword)
-      errors.confirmPassword = "Passwords do not match";
-    setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
+
+  if (!passwordChangeToken) {
+    return <Navigate to="/login" replace />;
   }
+
   async function handleSubmit() {
-    if (!validate()) return;
+    const errors = validate(newPassword, confirmPassword);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
     dispatch(clearError());
     const result = await dispatch(
-      changePassword({ currentPassword, newPassword }),
+      changePassword({ newPassword, confirmPassword, passwordChangeToken }),
     );
     if (changePassword.fulfilled.match(result)) {
       setSuccess(true);
-      await dispatch(logout());
-      setTimeout(() => {
-        navigate("/login", {
-          state: {
-            message:
-              "Password changed successfully. Please sign in with your new password.",
-          },
-          replace: true,
-        });
-      }, 1800);
+      setTimeout(
+        () =>
+          navigate("/login", {
+            state: {
+              message:
+                "Password changed. Please sign in with your new password.",
+            },
+            replace: true,
+          }),
+        1800,
+      );
     }
   }
+
+  function handleDifferentAccount() {
+    dispatch(cancelPasswordChange());
+    navigate("/login", { replace: true });
+  }
+
   return (
     <div
       className="f-sans w-full min-h-screen flex flex-col md:flex-row"
@@ -95,25 +118,9 @@ export function PasswordChangePage() {
             className="f-sans text-sm mb-8"
             style={{ opacity: 0.65, maxWidth: 300, lineHeight: 1.6 }}
           >
-            Your account was issued a temporary password. You must set a new one
-            before accessing the system.
+            Your account was created with a temporary password. Set a new one to
+            continue.
           </p>
-          {user && (
-            <div
-              style={{ borderTop: `1px solid ${C.inkSoft}`, paddingTop: 16 }}
-            >
-              <div className="f-mono text-xs mb-1" style={{ opacity: 0.5 }}>
-                SIGNED IN AS
-              </div>
-              <div className="f-sans text-sm">{user.name}</div>
-              <div
-                className="f-mono text-xs mt-0.5 capitalize"
-                style={{ color: "#D9C48C" }}
-              >
-                {role}
-              </div>
-            </div>
-          )}
         </div>
         <div style={{ borderTop: `1px solid ${C.inkSoft}`, paddingTop: 16 }}>
           <div className="f-sans text-xs mb-3" style={{ opacity: 0.6 }}>
@@ -121,7 +128,10 @@ export function PasswordChangePage() {
           </div>
           {[
             "At least 8 characters",
-            "Different from your temporary password",
+            "One uppercase letter (A–Z)",
+            "One lowercase letter (a–z)",
+            "One digit (0–9)",
+            "One special character: ! @ or &",
           ].map((rule) => (
             <div key={rule} className="flex items-center gap-2 mb-1.5">
               <span
@@ -135,11 +145,10 @@ export function PasswordChangePage() {
           ))}
         </div>
       </div>
+
       <div className="w-full md:w-[56%] flex items-center justify-center p-8 md:p-16">
         <div className="w-full" style={{ maxWidth: 360 }}>
-          <h2 className="f-serif text-2xl mb-8" style={{ color: C.ink }}>
-            Set your new password
-          </h2>
+          <h2 className="f-serif text-2xl mb-8">Set your new password</h2>
           {success ? (
             <div
               className="f-sans text-sm px-4 py-4"
@@ -162,19 +171,10 @@ export function PasswordChangePage() {
                     borderLeft: `3px solid ${C.oxblood}`,
                   }}
                 >
-                  {getErrorMessage(authError)}
+                  {ERROR_MESSAGES[authError] || ERROR_MESSAGES.default}
                 </div>
               )}
-
               <div className="flex flex-col gap-6">
-                <Input
-                  label="Current (temporary) password"
-                  placeholder="••••••••••"
-                  type="password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  error={fieldErrors.currentPassword}
-                />
                 <Input
                   label="New password"
                   placeholder="••••••••••"
@@ -182,7 +182,6 @@ export function PasswordChangePage() {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   error={fieldErrors.newPassword}
-                  hint="Minimum 8 characters"
                 />
                 <Input
                   label="Confirm new password"
@@ -192,7 +191,6 @@ export function PasswordChangePage() {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   error={fieldErrors.confirmPassword}
                 />
-
                 <Button
                   variant="primary"
                   size="lg"
@@ -201,12 +199,8 @@ export function PasswordChangePage() {
                 >
                   {isLoading ? "Saving…" : "Set new password"}
                 </Button>
-
                 <button
-                  onClick={async () => {
-                    await dispatch(logout());
-                    navigate("/login", { replace: true });
-                  }}
+                  onClick={handleDifferentAccount}
                   className="f-sans text-xs text-center"
                   style={{
                     color: C.inkSoft,

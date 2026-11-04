@@ -4,6 +4,8 @@ export function Header({
   userName,
   userRole,
   live = false,
+  onLogout,
+  onLogoutAll,
 }) {
   return (
     <div
@@ -50,7 +52,7 @@ export function Header({
           </div>
         )}
         <div
-          className="pl-4 flex items-center gap-2"
+          className="pl-4 flex items-center gap-3"
           style={{ borderLeft: `1px solid ${C.inkSoft}` }}
         >
           <div className="text-right">
@@ -59,6 +61,35 @@ export function Header({
               {userRole}
             </div>
           </div>
+          {onLogout && (
+            <button
+              onClick={onLogout}
+              className="f-sans text-xs px-2 py-1"
+              style={{
+                border: `1px solid ${C.inkSoft}`,
+                color: C.paper,
+                background: "none",
+                cursor: "pointer",
+              }}
+            >
+              Sign out
+            </button>
+          )}
+          {onLogoutAll && (
+            <button
+              onClick={onLogoutAll}
+              className="f-sans text-xs px-2 py-1"
+              style={{
+                border: `1px solid ${C.oxblood}`,
+                color: "#F5EAEA",
+                background: "none",
+                cursor: "pointer",
+              }}
+              title="Sign out from all devices"
+            >
+              All devices
+            </button>
+          )}
         </div>
       </div>
     </div>

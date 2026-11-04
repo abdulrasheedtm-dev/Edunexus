@@ -1,87 +1,67 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { api } from "../../services/api";
-const MOCK_INSTITUTION = {
-  institutionId: "inst_001",
-  institutionCode: "demo",
-  name: "Ashcroft Institute",
-  email: "admin@ashcroft.edu",
-  phone: "+92 300 1234567",
-  status: "active",
-  setupCompleted: true,
-  createdAt: "2024-08-01T08:00:00.000Z",
-  updatedAt: "2025-03-15T10:30:00.000Z",
+import { toRejection } from "../../services/errorType";
+
+function mapInstitution(d, fallbackCode) {
+  const x = d || {};
+  return {
+    name: x.name ?? x.institutionName ?? x.institution_name ?? "",
+    email: x.email ?? x.institutionEmail ?? x.institution_email ?? "",
+    phone: x.phone ?? x.institutionPhone ?? "",
+    institutionCode: x.institutionCode ?? x.instituteCode ?? fallbackCode ?? "",
+    status: x.status ?? "active",
+    setupCompleted:
+      typeof x.setupCompleted === "boolean" ? x.setupCompleted : null,
+    updatedAt: x.updatedAt ?? null,
+  };
+}
+
+const MISSING_CODE = {
+  errorType: "MissingCode",
+  message:
+    "The institute code is not stored in this browser. Sign out and sign in again.",
 };
-const MOCK_MODE = true;
+
+async function loadInstitution(code) {
+  const res = await api.get("/institution", { institutionCode: code });
+  return mapInstitution(res?.data, code);
+}
+
 export const fetchInstitution = createAsyncThunk(
   "institution/fetch",
-  async (_, { rejectWithValue }) => {
+  async (_, { getState, rejectWithValue }) => {
+    const code = getState().auth.instituteCode;
+    if (!code) return rejectWithValue(MISSING_CODE);
     try {
-      if (MOCK_MODE) {
-        return await new Promise((res) =>
-          setTimeout(() => res(MOCK_INSTITUTION), 500),
-        );
-      }
-      return await api.get("/institution");
+      return await loadInstitution(code);
     } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
+      return rejectWithValue(toRejection(err));
     }
   },
 );
+
 export const updateInstitution = createAsyncThunk(
   "institution/update",
-  async (payload, { rejectWithValue }) => {
+  async ({ name, email, phone }, { getState, rejectWithValue }) => {
+    const code = getState().auth.instituteCode;
+    if (!code) return rejectWithValue(MISSING_CODE);
     try {
-      if (MOCK_MODE) {
-        return await new Promise((res) =>
-          setTimeout(
-            () =>
-              res({
-                ...MOCK_INSTITUTION,
-                ...payload,
-                updatedAt: new Date().toISOString(),
-              }),
-            500,
-          ),
-        );
+      await api.patchText(
+        "/institution",
+        { name, email, phone },
+        { institutionCode: code },
+      );
+      try {
+        return await loadInstitution(code);
+      } catch {
+        return null;
       }
-      return await api.patch("/institution", payload);
     } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
+      return rejectWithValue(toRejection(err));
     }
   },
 );
-export const changeInstitutionStatus = createAsyncThunk(
-  "institution/changeStatus",
-  async ({ status }, { rejectWithValue }) => {
-    try {
-      if (MOCK_MODE) {
-        return await new Promise((res) =>
-          setTimeout(
-            () =>
-              res({
-                ...MOCK_INSTITUTION,
-                status,
-                updatedAt: new Date().toISOString(),
-              }),
-            500,
-          ),
-        );
-      }
-      return await api.patch("/institution/status", { status });
-    } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
-    }
-  },
-);
+
 const institutionSlice = createSlice({
   name: "institution",
   initialState: {
@@ -95,37 +75,30 @@ const institutionSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    const pending = (state) => {
-      state.status = "loading";
-      state.error = null;
-    };
-    const rejected = (state, action) => {
-      state.status = "failed";
-      state.error = action.payload?.errorType || "default";
-    };
     builder
-      .addCase(fetchInstitution.pending, pending)
+      .addCase(fetchInstitution.pending, (state) => {
+        if (!state.data) state.status = "loading";
+        state.error = null;
+      })
       .addCase(fetchInstitution.fulfilled, (state, action) => {
         state.status = "succeeded";
         state.data = action.payload;
       })
-      .addCase(fetchInstitution.rejected, rejected)
-
-      .addCase(updateInstitution.pending, pending)
+      .addCase(fetchInstitution.rejected, (state, action) => {
+        if (!state.data) state.status = "failed";
+        state.error = action.payload?.errorType || "default";
+      })
       .addCase(updateInstitution.fulfilled, (state, action) => {
-        state.status = "succeeded";
-        state.data = action.payload;
-      })
-      .addCase(updateInstitution.rejected, rejected)
-
-      .addCase(changeInstitutionStatus.pending, pending)
-      .addCase(changeInstitutionStatus.fulfilled, (state, action) => {
-        state.status = "succeeded";
-        state.data = action.payload;
-      })
-      .addCase(changeInstitutionStatus.rejected, rejected);
+        if (action.payload) {
+          state.data = action.payload;
+          state.status = "succeeded";
+        } else {
+          state.status = "idle";
+        }
+      });
   },
 });
+
 export const { clearError } = institutionSlice.actions;
 export const selectInstitutionData = (state) => state.institution.data;
 export const selectInstitutionStatus = (state) => state.institution.status;

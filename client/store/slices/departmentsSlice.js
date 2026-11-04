@@ -1,273 +1,125 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { api } from "../../services/api";
-const MOCK_DEPARTMENTS = [
-  {
-    departmentId: "d_001",
-    institutionId: "inst_001",
-    departmentCode: "CS",
-    name: "Computer Science",
-    hodUserId: "u_004",
-    hodName: "Zara Ahmed",
-    status: "active",
-    createdAt: "2024-08-01T08:00:00.000Z",
-  },
-  {
-    departmentId: "d_002",
-    institutionId: "inst_001",
-    departmentCode: "MATH",
-    name: "Mathematics",
-    hodUserId: null,
-    hodName: null,
-    status: "active",
-    createdAt: "2024-08-01T08:00:00.000Z",
-  },
-  {
-    departmentId: "d_003",
-    institutionId: "inst_001",
-    departmentCode: "ENG",
-    name: "English",
-    hodUserId: "u_004",
-    hodName: "Zara Ahmed",
-    status: "active",
-    createdAt: "2024-08-01T08:00:00.000Z",
-  },
-  {
-    departmentId: "d_004",
-    institutionId: "inst_001",
-    departmentCode: "PHY",
-    name: "Physics",
-    hodUserId: null,
-    hodName: null,
-    status: "inactive",
-    createdAt: "2024-09-01T08:00:00.000Z",
-  },
-  {
-    departmentId: "d_005",
-    institutionId: "inst_001",
-    departmentCode: "BIO",
-    name: "Biology",
-    hodUserId: null,
-    hodName: null,
-    status: "active",
-    createdAt: "2024-09-01T08:00:00.000Z",
-  },
-];
-const MOCK_HOD_USERS = [
-  {
-    userId: "u_004",
-    institutionalId: "HOD-001",
-    email: "hod.cs@ashcroft.edu",
-    name: "Zara Ahmed",
-  },
-  {
-    userId: "u_009",
-    institutionalId: "HOD-002",
-    email: "hod.math@ashcroft.edu",
-    name: "Bilal Chaudhry",
-  },
-];
-const MOCK_MODE = true;
-let mockDepartments = [...MOCK_DEPARTMENTS];
+import { fetchAll } from "../../services/lookups";
+import { toRejection } from "../../services/errorType";
+
+const NO_HOD = "not assigned";
+
+async function loadDepartments() {
+  const rows = await fetchAll("/department", {}, (r) => ({
+    rows: r?.data || [],
+    pagination: r?.pagination,
+  }));
+  return rows.map((d) => ({
+    departmentCode: d.departmentCode,
+    name: d.name,
+    status: d.status,
+    hodName: d.hodName && d.hodName.toLowerCase() !== NO_HOD ? d.hodName : null,
+  }));
+}
+
+async function loadDepartmentsSafe() {
+  try {
+    return await loadDepartments();
+  } catch {
+    return null;
+  }
+}
+
+function write(type, call) {
+  return createAsyncThunk(type, async (arg, { rejectWithValue }) => {
+    try {
+      await call(arg);
+      return await loadDepartmentsSafe();
+    } catch (err) {
+      return rejectWithValue(toRejection(err));
+    }
+  });
+}
+
 export const fetchDepartments = createAsyncThunk(
   "departments/fetchAll",
   async (_, { rejectWithValue }) => {
     try {
-      if (MOCK_MODE)
-        return await new Promise((res) =>
-          setTimeout(() => res([...mockDepartments]), 500),
-        );
-      return await api.get("/departments");
+      return await loadDepartments();
     } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
+      return rejectWithValue(toRejection(err));
     }
   },
 );
+
 export const fetchHodUsers = createAsyncThunk(
   "departments/fetchHodUsers",
   async (_, { rejectWithValue }) => {
     try {
-      if (MOCK_MODE)
-        return await new Promise((res) =>
-          setTimeout(() => res(MOCK_HOD_USERS), 300),
-        );
-      return await api.get("/users?role=hod");
+      const rows = await fetchAll(
+        "/users/allusers",
+        { role: "hod", status: "active" },
+        (r) => ({
+          rows: r?.data || [],
+          pagination: r?.pagination,
+        }),
+      );
+      return rows.map((u) => ({
+        userId: u.institutionalId,
+        institutionalId: u.institutionalId,
+        name: u.name,
+        email: u.email,
+      }));
     } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
+      return rejectWithValue(toRejection(err));
     }
   },
 );
-export const createDepartment = createAsyncThunk(
+
+export const createDepartment = write(
   "departments/create",
-  async (payload, { rejectWithValue }) => {
-    try {
-      if (MOCK_MODE) {
-        const dept = {
-          departmentId: `d_${Date.now()}`,
-          institutionId: "inst_001",
-          departmentCode: payload.departmentCode,
-          name: payload.name,
-          hodUserId: null,
-          hodName: null,
-          status: "active",
-          createdAt: new Date().toISOString(),
-        };
-        mockDepartments = [dept, ...mockDepartments];
-        return await new Promise((res) => setTimeout(() => res(dept), 500));
-      }
-      return await api.post("/departments", payload);
-    } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
-    }
-  },
+  ({ departmentCode, name }) =>
+    api.postText("/department", { departmentCode, name }),
 );
-export const updateDepartment = createAsyncThunk(
+export const updateDepartment = write(
   "departments/update",
-  async ({ departmentId, ...payload }, { rejectWithValue }) => {
-    try {
-      if (MOCK_MODE) {
-        mockDepartments = mockDepartments.map((d) =>
-          d.departmentId === departmentId ? { ...d, ...payload } : d,
-        );
-        return await new Promise((res) =>
-          setTimeout(
-            () =>
-              res(mockDepartments.find((d) => d.departmentId === departmentId)),
-            500,
-          ),
-        );
-      }
-      return await api.patch(`/departments/${departmentId}`, payload);
-    } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
-    }
-  },
+  ({ departmentCode, name }) =>
+    api.patchText("/department", { departmentCode, name }),
 );
-export const changeDepartmentStatus = createAsyncThunk(
+export const changeDepartmentStatus = write(
   "departments/changeStatus",
-  async ({ departmentId, status }, { rejectWithValue }) => {
-    try {
-      if (MOCK_MODE) {
-        mockDepartments = mockDepartments.map((d) =>
-          d.departmentId === departmentId ? { ...d, status } : d,
-        );
-        return await new Promise((res) =>
-          setTimeout(
-            () =>
-              res(mockDepartments.find((d) => d.departmentId === departmentId)),
-            500,
-          ),
-        );
-      }
-      return await api.patch(`/departments/${departmentId}/status`, { status });
-    } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
-    }
-  },
+  ({ departmentCode, status }) =>
+    api.patchText("/department/status", { departmentCode, status }),
 );
-export const assignHod = createAsyncThunk(
+export const assignHod = write(
   "departments/assignHod",
-  async ({ departmentId, hodUserId }, { rejectWithValue }) => {
-    try {
-      if (MOCK_MODE) {
-        const hod = MOCK_HOD_USERS.find((u) => u.userId === hodUserId);
-        mockDepartments = mockDepartments.map((d) =>
-          d.departmentId === departmentId
-            ? { ...d, hodUserId: hod.userId, hodName: hod.name }
-            : d,
-        );
-        return await new Promise((res) =>
-          setTimeout(
-            () =>
-              res(mockDepartments.find((d) => d.departmentId === departmentId)),
-            500,
-          ),
-        );
-      }
-      return await api.post(`/departments/${departmentId}/hod`, { hodUserId });
-    } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
-    }
-  },
+  ({ departmentCode, departmentName, institutionalId, name }) =>
+    api.postText("/hod", {
+      departmentCode,
+      departmentName,
+      institutionalId,
+      name,
+    }),
 );
-export const changeHod = createAsyncThunk(
+export const changeHod = write(
   "departments/changeHod",
-  async ({ departmentId, hodUserId }, { rejectWithValue }) => {
-    try {
-      if (MOCK_MODE) {
-        const hod = MOCK_HOD_USERS.find((u) => u.userId === hodUserId);
-        mockDepartments = mockDepartments.map((d) =>
-          d.departmentId === departmentId
-            ? { ...d, hodUserId: hod.userId, hodName: hod.name }
-            : d,
-        );
-        return await new Promise((res) =>
-          setTimeout(
-            () =>
-              res(mockDepartments.find((d) => d.departmentId === departmentId)),
-            500,
-          ),
-        );
-      }
-      return await api.patch(`/departments/${departmentId}/hod`, { hodUserId });
-    } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
-    }
-  },
+  ({ departmentCode, departmentName, institutionalId, name }) =>
+    api.patchText("/hod/change", {
+      departmentCode,
+      departmentName,
+      institutionalId,
+      name,
+    }),
 );
-export const removeHod = createAsyncThunk(
+export const removeHod = write(
   "departments/removeHod",
-  async ({ departmentId }, { rejectWithValue }) => {
-    try {
-      if (MOCK_MODE) {
-        mockDepartments = mockDepartments.map((d) =>
-          d.departmentId === departmentId
-            ? { ...d, hodUserId: null, hodName: null }
-            : d,
-        );
-        return await new Promise((res) =>
-          setTimeout(
-            () =>
-              res(mockDepartments.find((d) => d.departmentId === departmentId)),
-            500,
-          ),
-        );
-      }
-      return await api.delete(`/departments/${departmentId}/hod`);
-    } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
-    }
-  },
+  ({ departmentCode, departmentName, name }) =>
+    api.patchText("/hod/remove", { departmentCode, departmentName, name }),
 );
+
 const departmentsSlice = createSlice({
   name: "departments",
   initialState: {
     list: [],
     hodUsers: [],
     status: "idle",
+    hodUsersStatus: "idle",
     error: null,
   },
   reducers: {
@@ -276,58 +128,50 @@ const departmentsSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    const pending = (state) => {
-      state.status = "loading";
-      state.error = null;
-    };
-    const rejected = (state, action) => {
-      state.status = "failed";
-      state.error = action.payload?.errorType || "default";
-    };
-    const updateOne = (state, action) => {
-      state.status = "succeeded";
-      state.list = state.list.map((d) =>
-        d.departmentId === action.payload.departmentId ? action.payload : d,
-      );
+    const applyList = (state, action) => {
+      if (action.payload) {
+        state.list = action.payload;
+        state.status = "succeeded";
+      } else {
+        state.status = "idle";
+      }
     };
     builder
-      .addCase(fetchDepartments.pending, pending)
+      .addCase(fetchDepartments.pending, (state) => {
+        if (state.list.length === 0) state.status = "loading";
+        state.error = null;
+      })
       .addCase(fetchDepartments.fulfilled, (state, action) => {
         state.status = "succeeded";
         state.list = action.payload;
       })
-      .addCase(fetchDepartments.rejected, rejected)
-
+      .addCase(fetchDepartments.rejected, (state, action) => {
+        if (state.list.length === 0) state.status = "failed";
+        state.error = action.payload?.errorType || "default";
+      })
+      .addCase(fetchHodUsers.pending, (state) => {
+        state.hodUsersStatus = "loading";
+      })
       .addCase(fetchHodUsers.fulfilled, (state, action) => {
+        state.hodUsersStatus = "succeeded";
         state.hodUsers = action.payload;
       })
-
-      .addCase(createDepartment.pending, pending)
-      .addCase(createDepartment.fulfilled, (state, action) => {
-        state.status = "succeeded";
-        state.list = [action.payload, ...state.list];
+      .addCase(fetchHodUsers.rejected, (state) => {
+        state.hodUsersStatus = "failed";
       })
-      .addCase(createDepartment.rejected, rejected)
-      .addCase(updateDepartment.pending, pending)
-      .addCase(updateDepartment.fulfilled, updateOne)
-      .addCase(updateDepartment.rejected, rejected)
-      .addCase(changeDepartmentStatus.pending, pending)
-      .addCase(changeDepartmentStatus.fulfilled, updateOne)
-      .addCase(changeDepartmentStatus.rejected, rejected)
-      .addCase(assignHod.pending, pending)
-      .addCase(assignHod.fulfilled, updateOne)
-      .addCase(assignHod.rejected, rejected)
-      .addCase(changeHod.pending, pending)
-      .addCase(changeHod.fulfilled, updateOne)
-      .addCase(changeHod.rejected, rejected)
-      .addCase(removeHod.pending, pending)
-      .addCase(removeHod.fulfilled, updateOne)
-      .addCase(removeHod.rejected, rejected);
+      .addCase(createDepartment.fulfilled, applyList)
+      .addCase(updateDepartment.fulfilled, applyList)
+      .addCase(changeDepartmentStatus.fulfilled, applyList)
+      .addCase(assignHod.fulfilled, applyList)
+      .addCase(changeHod.fulfilled, applyList)
+      .addCase(removeHod.fulfilled, applyList);
   },
 });
+
 export const { clearError } = departmentsSlice.actions;
 export const selectDepartmentsList = (state) => state.departments.list;
 export const selectHodUsers = (state) => state.departments.hodUsers;
+export const selectHodUsersStatus = (state) => state.departments.hodUsersStatus;
 export const selectDepartmentsStatus = (state) => state.departments.status;
 export const selectDepartmentsError = (state) => state.departments.error;
 export default departmentsSlice.reducer;

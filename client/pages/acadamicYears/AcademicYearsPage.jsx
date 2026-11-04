@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   fetchAcademicYears,
@@ -12,6 +12,8 @@ import {
   selectAcademicYearsError,
 } from "../../store/slices/academicYearsSlice";
 import { usePermission } from "../../hooks/usePermission";
+import { useListLoader } from "../../hooks/listLoader";
+import { ERROR_COPY } from "../../services/errorType";
 import { C } from "../../src/components/ui/token";
 import { PageHeader } from "../../src/components/ui/PageHeader";
 import { Button } from "../../src/components/ui/Button";
@@ -27,7 +29,10 @@ import { EmptyState } from "../../src/components/ui/EmptyState";
 import { Bracket } from "../../src/components/ui/Bracket";
 function formatDate(dateStr) {
   if (!dateStr) return "—";
-  return new Date(dateStr).toLocaleDateString(undefined, {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(dateStr)
+    ? new Date(`${dateStr}T00:00:00`)
+    : new Date(dateStr);
+  return d.toLocaleDateString(undefined, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -35,11 +40,45 @@ function formatDate(dateStr) {
 }
 function getErrorMessage(errorType) {
   const map = {
-    Conflict: "Another academic year is already active. Deactivate it first.",
+    ...ERROR_COPY,
+    Conflict:
+      "This conflicts with an existing year: the label is already used, the dates overlap another year, or another year is already active.",
     ResourceUnavailable: "This academic year no longer exists.",
-    default: "Something went wrong. Please try again.",
+    BadRequest:
+      "The server rejected these details. Check the label (YYYY-YYYY) and the dates.",
   };
   return map[errorType] || map.default;
+}
+function explainFailure(rejection, ctx) {
+  const type = rejection?.errorType || "default";
+  if (type !== "Conflict") return getErrorMessage(type);
+
+  const { action, form, selected, newStatus, years } = ctx;
+
+  if (action === "status" && newStatus === "active") {
+    const other = years.find(
+      (y) => y.status === "active" && y.label !== selected.label,
+    );
+    if (other) {
+      return `${other.label} is already the active year. Deactivate it first, then activate ${selected.label}.`;
+    }
+  }
+  if (action === "create" || action === "update") {
+    const others =
+      action === "update"
+        ? years.filter((y) => y.label !== selected.label)
+        : years;
+    const label = form.label.trim();
+    const sameLabel = others.find((y) => y.label === label);
+    if (sameLabel) return `An academic year labelled ${label} already exists.`;
+    const overlap = others.find(
+      (y) => form.startDate <= y.endDate && form.endDate >= y.startDate,
+    );
+    if (overlap) {
+      return `These dates overlap with ${overlap.label} (${formatDate(overlap.startDate)} to ${formatDate(overlap.endDate)}). Academic years cannot overlap.`;
+    }
+  }
+  return "This conflicts with an existing academic year (same label, overlapping dates, or the one-active-year rule).";
 }
 export function AcademicYearsPage() {
   const dispatch = useDispatch();
@@ -56,12 +95,13 @@ export function AcademicYearsPage() {
   const [inlineError, setInlineError] = useState(null);
   const [form, setForm] = useState({ label: "", startDate: "", endDate: "" });
   const [formErrors, setFormErrors] = useState({});
-  useEffect(() => {
-    if (fetchStatus === "idle") dispatch(fetchAcademicYears());
-  }, [dispatch, fetchStatus]);
+  const [formError, setFormError] = useState(null);
+  useListLoader(fetchAcademicYears, fetchStatus);
   function validateForm() {
     const errors = {};
-    if (!form.label.trim()) errors.label = "Label is required (e.g. 2026–27)";
+    if (!form.label.trim()) errors.label = "Label is required (e.g. 2026-2027)";
+    else if (!/^\d{4}-\d{4}$/.test(form.label.trim()))
+      errors.label = "Use the format YYYY-YYYY (e.g. 2026-2027)";
     if (!form.startDate) errors.startDate = "Start date is required";
     if (!form.endDate) errors.endDate = "End date is required";
     if (form.startDate && form.endDate && form.startDate >= form.endDate)
@@ -72,15 +112,27 @@ export function AcademicYearsPage() {
   function openCreate() {
     setForm({ label: "", startDate: "", endDate: "" });
     setFormErrors({});
+    setFormError(null);
     dispatch(clearError());
     setCreateOpen(true);
   }
   async function handleCreate() {
     if (!validateForm()) return;
     setSaving(true);
-    const result = await dispatch(createAcademicYear(form));
+    setFormError(null);
+    const result = await dispatch(
+      createAcademicYear({
+        label: form.label.trim(),
+        startDate: form.startDate,
+        endDate: form.endDate,
+      }),
+    );
     setSaving(false);
     if (createAcademicYear.fulfilled.match(result)) setCreateOpen(false);
+    else
+      setFormError(
+        explainFailure(result.payload, { action: "create", form, years }),
+      );
   }
   function openEdit(year) {
     setSelected(year);
@@ -90,17 +142,33 @@ export function AcademicYearsPage() {
       endDate: year.endDate,
     });
     setFormErrors({});
+    setFormError(null);
     dispatch(clearError());
     setEditOpen(true);
   }
   async function handleUpdate() {
     if (!validateForm()) return;
     setSaving(true);
+    setFormError(null);
     const result = await dispatch(
-      updateAcademicYear({ academicYearId: selected.academicYearId, ...form }),
+      updateAcademicYear({
+        oldLabel: selected.label,
+        newLabel: form.label.trim(),
+        startDate: form.startDate,
+        endDate: form.endDate,
+      }),
     );
     setSaving(false);
     if (updateAcademicYear.fulfilled.match(result)) setEditOpen(false);
+    else
+      setFormError(
+        explainFailure(result.payload, {
+          action: "update",
+          form,
+          selected,
+          years,
+        }),
+      );
   }
   function openStatus(year) {
     setSelected(year);
@@ -114,7 +182,7 @@ export function AcademicYearsPage() {
     setInlineError(null);
     const result = await dispatch(
       changeAcademicYearStatus({
-        academicYearId: selected.academicYearId,
+        oldLabel: selected.label,
         status: newStatus,
       }),
     );
@@ -122,7 +190,14 @@ export function AcademicYearsPage() {
     if (changeAcademicYearStatus.fulfilled.match(result)) {
       setStatusOpen(false);
     } else {
-      setInlineError(result.payload?.errorType || "default");
+      setInlineError(
+        explainFailure(result.payload, {
+          action: "status",
+          selected,
+          newStatus,
+          years,
+        }),
+      );
     }
   }
   const columns = [
@@ -170,7 +245,7 @@ export function AcademicYearsPage() {
       </div>
     );
   }
-  if (fetchStatus === "failed" && !error?.includes("Conflict")) {
+  if (fetchStatus === "failed") {
     return (
       <div>
         <PageHeader title="Academic years" />
@@ -185,7 +260,7 @@ export function AcademicYearsPage() {
     <div>
       <PageHeader
         title="Academic years"
-        subtitle="One active year at a time — backend enforced"
+        subtitle="One active year at a time; date ranges cannot overlap"
         action={
           can("academic_year.create") && (
             <Button variant="primary" onClick={openCreate}>
@@ -234,7 +309,7 @@ export function AcademicYearsPage() {
       ) : (
         <LedgerTable
           columns={columns}
-          rows={years.map((y) => ({ ...y, id: y.academicYearId }))}
+          rows={years.map((y) => ({ ...y, id: y.label }))}
         />
       )}
       <Modal
@@ -242,14 +317,26 @@ export function AcademicYearsPage() {
         title="Create academic year"
         onClose={() => setCreateOpen(false)}
       >
+        {formError && (
+          <div
+            className="f-sans text-xs px-3 py-2.5 mb-4"
+            style={{
+              background: "#F5EAEA",
+              color: C.oxblood,
+              borderLeft: `3px solid ${C.oxblood}`,
+            }}
+          >
+            {formError}
+          </div>
+        )}
         <FormSection title="Year details">
           <Input
             label="Label"
-            placeholder="e.g. 2026–27"
+            placeholder="e.g. 2026-2027"
             value={form.label}
             onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))}
             error={formErrors.label}
-            hint="Human-readable identifier shown across the system"
+            hint="Format YYYY-YYYY. This is the year's unique identifier."
           />
           <div
             className="grid gap-4"
@@ -302,10 +389,22 @@ export function AcademicYearsPage() {
         title="Edit academic year"
         onClose={() => setEditOpen(false)}
       >
+        {formError && (
+          <div
+            className="f-sans text-xs px-3 py-2.5 mb-4"
+            style={{
+              background: "#F5EAEA",
+              color: C.oxblood,
+              borderLeft: `3px solid ${C.oxblood}`,
+            }}
+          >
+            {formError}
+          </div>
+        )}
         <FormSection title="Year details">
           <Input
             label="Label"
-            placeholder="e.g. 2026–27"
+            placeholder="e.g. 2026-2027"
             value={form.label}
             onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))}
             error={formErrors.label}
@@ -370,7 +469,7 @@ export function AcademicYearsPage() {
                   borderLeft: `3px solid ${C.oxblood}`,
                 }}
               >
-                {getErrorMessage(inlineError)}
+                {inlineError}
               </div>
             )}
             <div className="f-sans text-sm mb-2" style={{ color: C.ink }}>

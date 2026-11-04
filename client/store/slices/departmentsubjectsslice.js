@@ -1,248 +1,121 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { api } from "../../services/api";
-const MOCK_DEPARTMENT_SUBJECTS = [
-  {
-    departmentSubjectId: "ds_001",
-    institutionId: "inst_001",
-    departmentId: "d_001",
-    subjectId: "s_001",
-    subjectName: "Physics",
-    subjectCode: "PHY",
-    status: "active",
-  },
-  {
-    departmentSubjectId: "ds_002",
-    institutionId: "inst_001",
-    departmentId: "d_001",
-    subjectId: "s_002",
-    subjectName: "Mathematics",
-    subjectCode: "MATH",
-    status: "active",
-  },
-  {
-    departmentSubjectId: "ds_003",
-    institutionId: "inst_001",
-    departmentId: "d_001",
-    subjectId: "s_004",
-    subjectName: "Computer Science",
-    subjectCode: "CS",
-    status: "active",
-  },
-  {
-    departmentSubjectId: "ds_004",
-    institutionId: "inst_001",
-    departmentId: "d_002",
-    subjectId: "s_002",
-    subjectName: "Mathematics",
-    subjectCode: "MATH",
-    status: "active",
-  },
-  {
-    departmentSubjectId: "ds_005",
-    institutionId: "inst_001",
-    departmentId: "d_002",
-    subjectId: "s_006",
-    subjectName: "Chemistry",
-    subjectCode: "CHEM",
-    status: "inactive",
-  },
-  {
-    departmentSubjectId: "ds_006",
-    institutionId: "inst_001",
-    departmentId: "d_003",
-    subjectId: "s_003",
-    subjectName: "English",
-    subjectCode: "ENG",
-    status: "active",
-  },
-  {
-    departmentSubjectId: "ds_007",
-    institutionId: "inst_001",
-    departmentId: "d_003",
-    subjectId: "s_007",
-    subjectName: "History",
-    subjectCode: "HIST",
-    status: "active",
-  },
-];
+import { toRejection } from "../../services/errorType";
 
-const MOCK_MODE = true;
-let mockDeptSubjects = [...MOCK_DEPARTMENT_SUBJECTS];
+async function loadLinks(departmentCode) {
+  const res = await api.get("/departmentsubject", { departmentCode });
+  return (res?.data || []).map((r) => ({
+    subjectCode: r.subjectCode,
+    subjectName: r.name,
+    status: r.status ?? r.linkStatus ?? "active",
+  }));
+}
+
 export const fetchDepartmentSubjects = createAsyncThunk(
-  "departmentSubjects/fetchByDepartment",
-  async (departmentId, { rejectWithValue }) => {
+  "departmentSubjects/fetch",
+  async (departmentCode, { rejectWithValue }) => {
     try {
-      if (MOCK_MODE) {
-        const records = mockDeptSubjects.filter(
-          (ds) => ds.departmentId === departmentId,
-        );
-        return await new Promise((res) =>
-          setTimeout(() => res({ departmentId, records }), 400),
-        );
-      }
-      const records = await api.get(`/departments/${departmentId}/subjects`);
-      return { departmentId, records };
+      return { departmentCode, list: await loadLinks(departmentCode) };
     } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
+      return rejectWithValue({ departmentCode, ...toRejection(err) });
     }
   },
 );
+
 export const assignSubjectToDepartment = createAsyncThunk(
   "departmentSubjects/assign",
-  async (
-    { departmentId, subjectId, subjectName, subjectCode },
-    { rejectWithValue },
-  ) => {
+  async ({ departmentCode, subjectCode }, { rejectWithValue }) => {
     try {
-      if (MOCK_MODE) {
-        const existing = mockDeptSubjects.find(
-          (ds) =>
-            ds.departmentId === departmentId && ds.subjectId === subjectId,
-        );
-        if (existing && existing.status === "active") {
-          return rejectWithValue({
-            errorType: "Conflict",
-            message: "This subject is already assigned to this department.",
-          });
-        }
-        if (existing && existing.status === "inactive") {
-          mockDeptSubjects = mockDeptSubjects.map((ds) =>
-            ds.departmentSubjectId === existing.departmentSubjectId
-              ? { ...ds, status: "active" }
-              : ds,
-          );
-          const updated = mockDeptSubjects.find(
-            (ds) => ds.departmentSubjectId === existing.departmentSubjectId,
-          );
-          return await new Promise((res) =>
-            setTimeout(() => res({ departmentId, record: updated }), 400),
-          );
-        }
-        const record = {
-          departmentSubjectId: `ds_${Date.now()}`,
-          institutionId: "inst_001",
-          departmentId,
-          subjectId,
-          subjectName,
+      try {
+        await api.postText("/departmentsubject", {
+          departmentCode,
+          subjectCode,
+        });
+      } catch (err) {
+        if (err?.status !== 409) throw err;
+        await api.patchText("/departmentsubject/status", {
+          departmentCode,
           subjectCode,
           status: "active",
-        };
-        mockDeptSubjects = [...mockDeptSubjects, record];
-        return await new Promise((res) =>
-          setTimeout(() => res({ departmentId, record }), 400),
-        );
+        });
       }
-      const record = await api.post(`/departments/${departmentId}/subjects`, {
-        subjectId,
-      });
-      return { departmentId, record };
+      return { departmentCode, list: await loadLinks(departmentCode) };
     } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
-      });
+      return rejectWithValue({ departmentCode, ...toRejection(err) });
     }
   },
 );
+
 export const removeSubjectFromDepartment = createAsyncThunk(
   "departmentSubjects/remove",
-  async ({ departmentId, departmentSubjectId }, { rejectWithValue }) => {
+  async ({ departmentCode, subjectCode }, { rejectWithValue }) => {
     try {
-      if (MOCK_MODE) {
-        mockDeptSubjects = mockDeptSubjects.map((ds) =>
-          ds.departmentSubjectId === departmentSubjectId
-            ? { ...ds, status: "inactive" }
-            : ds,
-        );
-        return await new Promise((res) =>
-          setTimeout(
-            () =>
-              res({
-                departmentId,
-                record: mockDeptSubjects.find(
-                  (ds) => ds.departmentSubjectId === departmentSubjectId,
-                ),
-              }),
-            400,
-          ),
-        );
-      }
-      const record = await api.patch(
-        `/departments/${departmentId}/subjects/${departmentSubjectId}/status`,
-        { status: "inactive" },
-      );
-      return { departmentId, record };
-    } catch (err) {
-      return rejectWithValue({
-        errorType: err.errorType || "default",
-        message: err.message,
+      await api.patchText("/departmentsubject/status", {
+        departmentCode,
+        subjectCode,
+        status: "inactive",
       });
+      return { departmentCode, list: await loadLinks(departmentCode) };
+    } catch (err) {
+      return rejectWithValue({ departmentCode, ...toRejection(err) });
     }
   },
 );
+
+const EMPTY = [];
+
 const departmentSubjectsSlice = createSlice({
   name: "departmentSubjects",
   initialState: {
     byDepartment: {},
-    status: "idle",
-    error: null,
   },
   reducers: {
     clearError: (state) => {
-      state.error = null;
+      Object.values(state.byDepartment).forEach((d) => {
+        d.error = null;
+      });
     },
   },
   extraReducers: (builder) => {
+    const entry = (state, code) => {
+      if (!state.byDepartment[code]) {
+        state.byDepartment[code] = { list: [], status: "idle", error: null };
+      }
+      return state.byDepartment[code];
+    };
     builder
-      .addCase(fetchDepartmentSubjects.pending, (state) => {
-        state.status = "loading";
-        state.error = null;
+      .addCase(fetchDepartmentSubjects.pending, (state, action) => {
+        const e = entry(state, action.meta.arg);
+        e.status = "loading";
+        e.error = null;
       })
       .addCase(fetchDepartmentSubjects.fulfilled, (state, action) => {
-        const { departmentId, records } = action.payload;
-        state.status = "succeeded";
-        state.byDepartment[departmentId] = records;
+        const e = entry(state, action.payload.departmentCode);
+        e.status = "succeeded";
+        e.list = action.payload.list;
       })
       .addCase(fetchDepartmentSubjects.rejected, (state, action) => {
-        state.status = "failed";
-        state.error = action.payload?.errorType || "default";
+        const e = entry(
+          state,
+          action.payload?.departmentCode || action.meta.arg,
+        );
+        e.status = "failed";
+        e.error = action.payload?.errorType || "default";
       })
       .addCase(assignSubjectToDepartment.fulfilled, (state, action) => {
-        const { departmentId, record } = action.payload;
-        if (!state.byDepartment[departmentId])
-          state.byDepartment[departmentId] = [];
-        const idx = state.byDepartment[departmentId].findIndex(
-          (ds) => ds.departmentSubjectId === record.departmentSubjectId,
-        );
-        if (idx !== -1) {
-          state.byDepartment[departmentId][idx] = record;
-        } else {
-          state.byDepartment[departmentId] = [
-            ...state.byDepartment[departmentId],
-            record,
-          ];
-        }
+        entry(state, action.payload.departmentCode).list = action.payload.list;
       })
       .addCase(removeSubjectFromDepartment.fulfilled, (state, action) => {
-        const { departmentId, record } = action.payload;
-        if (state.byDepartment[departmentId]) {
-          state.byDepartment[departmentId] = state.byDepartment[
-            departmentId
-          ].map((ds) =>
-            ds.departmentSubjectId === record.departmentSubjectId ? record : ds,
-          );
-        }
+        entry(state, action.payload.departmentCode).list = action.payload.list;
       });
   },
 });
+
 export const { clearError } = departmentSubjectsSlice.actions;
-export const selectDepartmentSubjects = (departmentId) => (state) =>
-  state.departmentSubjects.byDepartment[departmentId] || [];
-export const selectDepartmentSubjectsStatus = (state) =>
-  state.departmentSubjects.status;
-export const selectDepartmentSubjectsError = (state) =>
-  state.departmentSubjects.error;
+export const selectDepartmentSubjects = (departmentCode) => (state) =>
+  state.departmentSubjects.byDepartment[departmentCode]?.list || EMPTY;
+export const selectDepartmentSubjectsStatus = (departmentCode) => (state) =>
+  state.departmentSubjects.byDepartment[departmentCode]?.status || "idle";
+export const selectDepartmentSubjectsError = (departmentCode) => (state) =>
+  state.departmentSubjects.byDepartment[departmentCode]?.error || null;
 export default departmentSubjectsSlice.reducer;

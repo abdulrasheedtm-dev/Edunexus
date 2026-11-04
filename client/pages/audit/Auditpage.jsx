@@ -31,29 +31,19 @@ const ROLE_FILTERS = [
   { value: "system", label: "System" },
 ];
 const ACTION_LABELS = {
-  INSTITUTION_UPDATED: "Institution updated",
-  STUDENT_CREATED: "Student created",
-  STUDENT_UPDATED: "Student updated",
-  STUDENT_STATUS_CHANGED: "Student status changed",
-  TEACHER_CREATED: "Teacher created",
-  TEACHER_UPDATED: "Teacher updated",
-  TEACHER_STATUS_CHANGED: "Teacher status changed",
-  MARKS_CREATED: "Marks recorded",
-  MARKS_UPDATED: "Marks updated",
-  ATTENDANCE_MARKED: "Attendance marked",
-  ATTENDANCE_UPDATED: "Attendance updated",
-  ASSESSMENT_CREATED: "Assessment created",
-  ASSESSMENT_UPDATED: "Assessment updated",
-  ASSESSMENT_STATUS_CHANGED: "Assessment status changed",
-  DEPARTMENT_HOD_ASSIGNED: "HOD assigned",
-  DEPARTMENT_HOD_CHANGED: "HOD changed",
-  DEPARTMENT_HOD_REMOVED: "HOD removed",
-  ACADEMIC_YEAR_ACTIVATED: "Academic year activated",
-  CLASS_CREATED: "Class created",
-  ROLE_ASSIGNED: "Role assigned",
-  PAYMENT_CREATED: "Payment recorded",
+  INSTITUTION_INITIALIZED: "Institution set up",
+  PASSWORD_CHANGED: "Password changed",
   USER_CREATED: "User created",
+  USER_STATUS_UPDATED: "User status changed",
+  ACADEMIC_YEAR_CREATED: "Academic year created",
+  ACADEMIC_YEAR_STATUS_CHANGED: "Academic year status changed",
+  NOTICE_CREATED: "Notice posted",
+  NOTICE_STATUS_CHANGE: "Notice status changed",
+  PAYMENT_CREATED: "Payment recorded",
+  PAYMENT_REVERSED: "Payment reversed",
 };
+
+const shortId = (id) => (id ? `…${String(id).slice(-6)}` : "—");
 
 function fmtTime(iso) {
   const d = new Date(iso);
@@ -101,7 +91,13 @@ function DiffSection({ label, data }) {
               {k}
             </span>
             <span className="f-sans" style={{ color: C.ink }}>
-              {v === null ? <em style={{ color: C.line }}>null</em> : String(v)}
+              {v === null || v === undefined ? (
+                <em style={{ color: C.line }}>null</em>
+              ) : typeof v === "object" ? (
+                JSON.stringify(v)
+              ) : (
+                String(v)
+              )}
             </span>
           </div>
         ))}
@@ -175,7 +171,7 @@ export function AuditPage() {
     <div>
       <PageHeader
         title="Audit log"
-        subtitle="Every privileged action across the system — append-only, immutable"
+        subtitle="Who changed what: users, academic years, notices, payments and password changes. Append-only."
       />
       <div
         className="f-mono text-xs px-3 py-2 mb-5 flex items-center gap-2"
@@ -187,7 +183,7 @@ export function AuditPage() {
       >
         <span style={{ color: C.green }}>●</span>
         <span style={{ color: C.inkSoft }}>
-          append-only · no edits · no deletions · {total} total events
+          append-only · no edits · no deletions · {total} events recorded
         </span>
       </div>
       <div className="mb-4">
@@ -223,7 +219,7 @@ export function AuditPage() {
             >
               <div>Time</div>
               <div>Role</div>
-              <div>Actor</div>
+              <div>Actor ID</div>
               <div>Action</div>
               <div>Resource</div>
             </div>
@@ -242,8 +238,16 @@ export function AuditPage() {
                 <span className="f-mono text-xs" style={{ color: C.inkSoft }}>
                   {fmtTimeShort(e.createdAt)}
                 </span>
-                <RoleBadge role={e.actor.role} />
-                <span className="f-mono text-xs">{e.actor.userId}</span>
+                {e.actor.role ? (
+                  <RoleBadge role={e.actor.role} />
+                ) : (
+                  <span className="f-sans text-xs">—</span>
+                )}
+                <span className="f-mono text-xs" title={e.actor.userId || ""}>
+                  {e.actor.role === "system"
+                    ? "System"
+                    : shortId(e.actor.userId)}
+                </span>
                 <div>
                   <div className="f-sans text-xs font-medium">
                     {ACTION_LABELS[e.action] || e.action}
@@ -258,7 +262,10 @@ export function AuditPage() {
                   )}
                 </div>
                 <span className="f-sans text-xs" style={{ color: C.inkSoft }}>
-                  {e.resource.resourceType}
+                  {e.resource.resourceType}{" "}
+                  <span className="f-mono" title={e.resource.resourceId || ""}>
+                    {shortId(e.resource.resourceId)}
+                  </span>
                 </span>
               </div>
             ))}
@@ -317,7 +324,9 @@ export function AuditPage() {
                 <span className="f-sans text-xs" style={{ color: C.inkSoft }}>
                   User ID
                 </span>
-                <span className="f-mono text-sm">{selected.actor.userId}</span>
+                <span className="f-mono text-sm">
+                  {selected.actor.userId || "—"}
+                </span>
               </div>
               <div
                 className="grid"
@@ -326,7 +335,11 @@ export function AuditPage() {
                 <span className="f-sans text-xs" style={{ color: C.inkSoft }}>
                   Role
                 </span>
-                <RoleBadge role={selected.actor.role} />
+                {selected.actor.role ? (
+                  <RoleBadge role={selected.actor.role} />
+                ) : (
+                  <span className="f-sans text-sm">—</span>
+                )}
               </div>
             </FormSection>
             <FormSection title="Resource">
@@ -349,7 +362,7 @@ export function AuditPage() {
                   Resource ID
                 </span>
                 <span className="f-mono text-sm">
-                  {selected.resource.resourceId}
+                  {selected.resource.resourceId || "—"}
                 </span>
               </div>
             </FormSection>

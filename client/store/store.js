@@ -9,9 +9,16 @@ import classesReducer from "./slices/classesSlice";
 import subjectsReducer from "./slices/subjectsSlice";
 import studentsReducer from "./slices/studentsSlice";
 import teachersReducer from "./slices/teachersSlice";
-import attendanceReducer from "./slices/attendanceSlice";
 import assessmentsReducer from "./slices/assessmentsSlice";
 import auditReducer from "./slices/auditSlice";
+import toastReducer from "./slices/toastSlice";
+import { sessionExpired, sessionReplaced } from "./slices/authSlice";
+import { addToast } from "./slices/toastSlice";
+import {
+  setSessionExpiredHandler,
+  setSessionRefreshedHandler,
+} from "../services/api";
+
 export const store = configureStore({
   reducer: {
     auth: authReducer,
@@ -24,8 +31,22 @@ export const store = configureStore({
     subjects: subjectsReducer,
     students: studentsReducer,
     teachers: teachersReducer,
-    attendance: attendanceReducer,
     assessments: assessmentsReducer,
     audit: auditReducer,
+    toasts: toastReducer,
   },
+});
+setSessionExpiredHandler(() => store.dispatch(sessionExpired()));
+setSessionRefreshedHandler((user) => {
+  const current = store.getState().auth.user;
+  if (current && user && current.userId !== user.userId) {
+    store.dispatch(sessionReplaced(user));
+    store.dispatch(
+      addToast({
+        type: "notice",
+        title: "Account changed",
+        message: `Another tab signed in as ${user.name} (${user.role}), so this tab now shows that account.`,
+      }),
+    );
+  }
 });

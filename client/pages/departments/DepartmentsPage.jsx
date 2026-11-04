@@ -12,6 +12,7 @@ import {
   clearError,
   selectDepartmentsList,
   selectHodUsers,
+  selectHodUsersStatus,
   selectDepartmentsStatus,
   selectDepartmentsError,
 } from "../../store/slices/departmentsSlice";
@@ -20,12 +21,17 @@ import {
   assignSubjectToDepartment,
   removeSubjectFromDepartment,
   selectDepartmentSubjects,
+  selectDepartmentSubjectsStatus,
 } from "../../store/slices/departmentsubjectsslice";
 import {
   fetchSubjects,
   selectSubjectsList,
+  selectSubjectsStatus,
 } from "../../store/slices/subjectsSlice";
+import { addToast } from "../../store/slices/toastSlice";
+import { describeError } from "../../services/errorType";
 import { usePermission } from "../../hooks/usePermission";
+import { useListLoader } from "../../hooks/listLoader";
 import { C } from "../../src/components/ui/token";
 import { PageHeader } from "../../src/components/ui/PageHeader";
 import { Button } from "../../src/components/ui/Button";
@@ -40,94 +46,179 @@ import { Select } from "../../src/components/ui/Select";
 import { LoadingSkeleton } from "../../src/components/ui/LoadingSkeleton";
 import { ErrorState } from "../../src/components/ui/ErrorState";
 import { EmptyState } from "../../src/components/ui/EmptyState";
+
+const DEPT_CODE_RE = /^[A-Z0-9]{2,6}$/;
 const PAGE_SIZE = 8;
 const STATUS_FILTERS = [
   { value: "all", label: "All" },
   { value: "active", label: "Active" },
   { value: "inactive", label: "Inactive" },
 ];
-function DepartmentSubjectsSection({ departmentId }) {
+
+function Banner({ children }) {
+  return (
+    <div
+      className="f-sans text-xs px-3 py-2.5 mb-4"
+      style={{
+        background: "#F5EAEA",
+        color: C.oxblood,
+        borderLeft: `3px solid ${C.oxblood}`,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function Note({ children }) {
+  return (
+    <div
+      className="f-sans text-xs px-3 py-2.5 mb-4"
+      style={{
+        background: C.paperDeep,
+        color: C.inkSoft,
+        borderLeft: `3px solid ${C.line}`,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function DepartmentSubjectsSection({ department }) {
   const dispatch = useDispatch();
   const can = usePermission();
+  const code = department.departmentCode;
   const allSubjects = useSelector(selectSubjectsList);
-  const assigned = useSelector(selectDepartmentSubjects(departmentId));
+  const subjectsStatus = useSelector(selectSubjectsStatus);
+  const linked = useSelector(selectDepartmentSubjects(code));
+  const linkedStatus = useSelector(selectDepartmentSubjectsStatus(code));
+
   const [assignOpen, setAssignOpen] = useState(false);
-  const [subjectId, setSubjectId] = useState("");
+  const [subjectCode, setSubjectCode] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+
   useEffect(() => {
-    dispatch(fetchDepartmentSubjects(departmentId));
-    dispatch(fetchSubjects());
-  }, [dispatch, departmentId]);
-  const activeAssigned = assigned.filter((ds) => ds.status === "active");
-  const assignedSubjectIds = new Set(activeAssigned.map((ds) => ds.subjectId));
-  const availableSubjects = allSubjects.filter(
-    (s) => s.status === "active" && !assignedSubjectIds.has(s.subjectId),
+    dispatch(fetchDepartmentSubjects(code));
+  }, [dispatch, code]);
+
+  useEffect(() => {
+    if (can("department.update") && subjectsStatus === "idle")
+      dispatch(fetchSubjects());
+  }, [dispatch, subjectsStatus]);
+
+  const activeLinks = linked.filter((l) => l.status === "active");
+  const linkedCodes = new Set(activeLinks.map((l) => l.subjectCode));
+  const available = allSubjects.filter(
+    (s) => s.status === "active" && !linkedCodes.has(s.subjectCode),
   );
+  const canEdit = can("department.update") && department.status === "active";
+
   async function handleAssign() {
-    if (!subjectId) return;
-    const subject = allSubjects.find((s) => s.subjectId === subjectId);
+    if (!subjectCode) return;
     setSaving(true);
     setError(null);
     const result = await dispatch(
-      assignSubjectToDepartment({
-        departmentId,
-        subjectId,
-        subjectName: subject?.name || "",
-        subjectCode: subject?.subjectCode || "",
-      }),
+      assignSubjectToDepartment({ departmentCode: code, subjectCode }),
     );
     setSaving(false);
     if (assignSubjectToDepartment.fulfilled.match(result)) {
       setAssignOpen(false);
-      setSubjectId("");
+      setSubjectCode("");
+      dispatch(
+        addToast({
+          type: "success",
+          message: "Subject linked to the department.",
+        }),
+      );
     } else {
-      setError(result.payload?.message || "Failed to assign subject.");
+      setError(describeError(result.payload));
     }
   }
-  async function handleRemove(ds) {
+
+  async function handleRemove(link) {
     setSaving(true);
-    await dispatch(
+    const result = await dispatch(
       removeSubjectFromDepartment({
-        departmentId,
-        departmentSubjectId: ds.departmentSubjectId,
+        departmentCode: code,
+        subjectCode: link.subjectCode,
       }),
     );
     setSaving(false);
+    if (removeSubjectFromDepartment.fulfilled.match(result)) {
+      dispatch(
+        addToast({
+          type: "success",
+          message: `${link.subjectCode} removed from the department.`,
+        }),
+      );
+    } else {
+      dispatch(
+        addToast({ type: "error", message: describeError(result.payload) }),
+      );
+    }
   }
+
   return (
     <div className="mt-5">
       <div className="flex items-center justify-between mb-2">
         <div className="f-sans text-xs" style={{ color: C.inkSoft }}>
-          ASSIGNED SUBJECTS
+          LINKED SUBJECTS
         </div>
-        {can("department.update") && availableSubjects.length > 0 && (
+        {canEdit && (
           <Button
             size="sm"
             variant="secondary"
             onClick={() => {
-              setSubjectId("");
+              setSubjectCode("");
               setError(null);
               setAssignOpen(true);
             }}
           >
-            Assign subject
+            Link subject
           </Button>
         )}
       </div>
-      {activeAssigned.length === 0 ? (
+
+      {linkedStatus === "loading" || linkedStatus === "idle" ? (
         <div
           className="f-sans text-xs py-4 text-center"
           style={{ color: C.inkSoft, border: `1px solid ${C.line}` }}
         >
-          No subjects assigned to this department
+          Loading subjects…
+        </div>
+      ) : linkedStatus === "failed" ? (
+        <div
+          className="f-sans text-xs py-4 text-center"
+          style={{ color: C.oxblood, border: `1px solid ${C.line}` }}
+        >
+          Could not load this department's subjects.{" "}
+          <button
+            onClick={() => dispatch(fetchDepartmentSubjects(code))}
+            style={{
+              color: C.brass,
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      ) : activeLinks.length === 0 ? (
+        <div
+          className="f-sans text-xs py-4 text-center"
+          style={{ color: C.inkSoft, border: `1px solid ${C.line}` }}
+        >
+          No subjects linked to this department
         </div>
       ) : (
         <div style={{ border: `1px solid ${C.line}` }}>
           <div
             className="grid text-xs px-4 py-2 f-sans"
             style={{
-              gridTemplateColumns: "80px 1fr 80px",
+              gridTemplateColumns: "110px 1fr 90px",
               background: C.paperDeep,
               color: C.inkSoft,
               borderBottom: `1px solid ${C.line}`,
@@ -137,26 +228,24 @@ function DepartmentSubjectsSection({ departmentId }) {
             <div>Subject</div>
             <div></div>
           </div>
-          {activeAssigned.map((ds, i) => (
+          {activeLinks.map((l, i) => (
             <div
-              key={ds.departmentSubjectId}
+              key={l.subjectCode}
               className="grid px-4 py-2.5 text-sm items-center"
               style={{
-                gridTemplateColumns: "80px 1fr 80px",
+                gridTemplateColumns: "110px 1fr 90px",
                 borderBottom:
-                  i < activeAssigned.length - 1
-                    ? `1px solid ${C.line}`
-                    : "none",
+                  i < activeLinks.length - 1 ? `1px solid ${C.line}` : "none",
               }}
             >
-              <span className="f-mono text-xs">{ds.subjectCode}</span>
-              <span className="f-sans text-xs">{ds.subjectName}</span>
-              {can("department.update") && (
+              <span className="f-mono text-xs">{l.subjectCode}</span>
+              <span className="f-sans text-xs">{l.subjectName}</span>
+              {canEdit && (
                 <Button
                   size="sm"
                   variant="danger"
                   disabled={saving}
-                  onClick={() => handleRemove(ds)}
+                  onClick={() => handleRemove(l)}
                 >
                   Remove
                 </Button>
@@ -165,47 +254,34 @@ function DepartmentSubjectsSection({ departmentId }) {
           ))}
         </div>
       )}
+
       <Modal
         open={assignOpen}
-        title="Assign subject to department"
+        title="Link subject to department"
         onClose={() => setAssignOpen(false)}
-        width={400}
+        width={420}
       >
-        {error && (
-          <div
-            className="f-sans text-xs px-3 py-2.5 mb-4"
-            style={{
-              background: "#F5EAEA",
-              color: C.oxblood,
-              borderLeft: `3px solid ${C.oxblood}`,
-            }}
-          >
-            {error}
-          </div>
-        )}
+        {error && <Banner>{error}</Banner>}
         <FormSection>
           <Select
             label="Subject"
-            value={subjectId}
-            onChange={(e) => setSubjectId(e.target.value)}
-            options={availableSubjects.map((s) => ({
-              value: s.subjectId,
-              label: `${s.subjectCode} — ${s.name}`,
+            value={subjectCode}
+            onChange={(e) => setSubjectCode(e.target.value)}
+            options={available.map((s) => ({
+              value: s.subjectCode,
+              label: `${s.subjectCode} · ${s.name}`,
             }))}
-            hint="Only active subjects not already assigned are listed"
+            hint={
+              available.length === 0
+                ? "Every active subject is already linked. Create a new subject on the Subjects page first."
+                : "Only active subjects that are not already linked are listed"
+            }
           />
         </FormSection>
-        <div
-          className="f-sans text-xs px-3 py-2.5 mb-4"
-          style={{
-            background: C.paperDeep,
-            color: C.inkSoft,
-            borderLeft: `3px solid ${C.line}`,
-          }}
-        >
-          Subjects are institution-wide. Assigning one here links it to this
-          department only.
-        </div>
+        <Note>
+          Subjects are institution-wide. Linking one here makes it available to
+          this department only.
+        </Note>
         <div
           className="flex justify-end gap-3 pt-4"
           style={{ borderTop: `1px solid ${C.line}` }}
@@ -216,22 +292,26 @@ function DepartmentSubjectsSection({ departmentId }) {
           <Button
             variant="primary"
             onClick={handleAssign}
-            disabled={saving || !subjectId}
+            disabled={saving || !subjectCode}
           >
-            {saving ? "Assigning…" : "Assign subject"}
+            {saving ? "Linking…" : "Link subject"}
           </Button>
         </div>
       </Modal>
     </div>
   );
 }
+
 export function DepartmentsPage() {
   const dispatch = useDispatch();
   const can = usePermission();
+  const canManageHod = can("hod.create");
   const departments = useSelector(selectDepartmentsList);
   const hodUsers = useSelector(selectHodUsers);
+  const hodUsersStatus = useSelector(selectHodUsersStatus);
   const fetchStatus = useSelector(selectDepartmentsStatus);
   const error = useSelector(selectDepartmentsError);
+
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [detailOpen, setDetailOpen] = useState(false);
@@ -243,127 +323,199 @@ export function DepartmentsPage() {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ name: "", departmentCode: "" });
   const [formErrors, setFormErrors] = useState({});
-  const [hodUserId, setHodUserId] = useState("");
+  const [formError, setFormError] = useState(null);
+  const [hodChoice, setHodChoice] = useState("");
+
+  useListLoader(fetchDepartments, fetchStatus);
+
   useEffect(() => {
-    if (fetchStatus === "idle") {
-      dispatch(fetchDepartments());
-      dispatch(fetchHodUsers());
-    }
-  }, [dispatch, fetchStatus]);
+    if (canManageHod && hodUsersStatus === "idle") dispatch(fetchHodUsers());
+  }, [dispatch, canManageHod, hodUsersStatus]);
+
   const filtered = departments.filter(
     (d) => statusFilter === "all" || d.status === statusFilter,
   );
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  function openCreate() {
-    setForm({ name: "", departmentCode: "" });
-    setFormErrors({});
-    dispatch(clearError());
-    setCreateOpen(true);
-  }
-  function validateForm() {
+
+  const current = selected
+    ? departments.find((d) => d.departmentCode === selected.departmentCode) ||
+      selected
+    : null;
+
+  function validateForm(checkCode) {
     const errors = {};
     if (!form.name.trim()) errors.name = "Department name is required";
-    if (!form.departmentCode.trim())
-      errors.departmentCode = "Department code is required";
+    if (checkCode) {
+      if (!form.departmentCode.trim())
+        errors.departmentCode = "Department code is required";
+      else if (!DEPT_CODE_RE.test(form.departmentCode.trim()))
+        errors.departmentCode =
+          "Use 2–6 uppercase letters or digits, for example CS";
+    }
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   }
-  async function handleCreate() {
-    if (!validateForm()) return;
-    setSaving(true);
-    const result = await dispatch(createDepartment(form));
-    setSaving(false);
-    if (createDepartment.fulfilled.match(result)) setCreateOpen(false);
+
+  function explain(rejection, action, extra = {}) {
+    if (rejection?.errorType === "Conflict") {
+      if (action === "create") {
+        const code = form.departmentCode.trim();
+        const name = form.name.trim().toLowerCase();
+        if (departments.some((d) => d.departmentCode === code))
+          return `A department with the code ${code} already exists.`;
+        if (departments.some((d) => d.name.toLowerCase() === name))
+          return "A department with this name already exists.";
+        return "This conflicts with an existing department (the code or the name is already used).";
+      }
+      if (action === "update")
+        return "Another department already uses this name.";
+      if (action === "hod" && extra.user) {
+        const other = departments.find(
+          (d) =>
+            d.hodName === extra.user.name &&
+            d.departmentCode !== current?.departmentCode,
+        );
+        if (other)
+          return `${extra.user.name} is already head of ${other.name}. A person can lead only one department.`;
+      }
+    }
+    return describeError(rejection);
   }
+
+  function openCreate() {
+    setForm({ name: "", departmentCode: "" });
+    setFormErrors({});
+    setFormError(null);
+    dispatch(clearError());
+    setCreateOpen(true);
+  }
+
+  async function handleCreate() {
+    if (!validateForm(true)) return;
+    setSaving(true);
+    setFormError(null);
+    const result = await dispatch(
+      createDepartment({
+        departmentCode: form.departmentCode.trim(),
+        name: form.name.trim(),
+      }),
+    );
+    setSaving(false);
+    if (createDepartment.fulfilled.match(result)) {
+      setCreateOpen(false);
+      dispatch(addToast({ type: "success", message: "Department created." }));
+    } else setFormError(explain(result.payload, "create"));
+  }
+
   function openEdit(dept) {
     setSelected(dept);
     setForm({ name: dept.name, departmentCode: dept.departmentCode });
     setFormErrors({});
-    dispatch(clearError());
+    setFormError(null);
     setEditOpen(true);
   }
+
   async function handleUpdate() {
-    if (!validateForm()) return;
+    if (!validateForm(false)) return;
     setSaving(true);
+    setFormError(null);
     const result = await dispatch(
-      updateDepartment({ departmentId: selected.departmentId, ...form }),
+      updateDepartment({
+        departmentCode: selected.departmentCode,
+        name: form.name.trim(),
+      }),
     );
     setSaving(false);
-    if (updateDepartment.fulfilled.match(result)) setEditOpen(false);
+    if (updateDepartment.fulfilled.match(result)) {
+      setEditOpen(false);
+      dispatch(addToast({ type: "success", message: "Department updated." }));
+    } else setFormError(explain(result.payload, "update"));
   }
+
   function openStatus(dept) {
     setSelected(dept);
-    dispatch(clearError());
+    setFormError(null);
     setStatusOpen(true);
   }
+
   async function handleStatusChange() {
-    const newStatus = selected.status === "active" ? "inactive" : "active";
+    const newStatus = current.status === "active" ? "inactive" : "active";
     setSaving(true);
+    setFormError(null);
     const result = await dispatch(
       changeDepartmentStatus({
-        departmentId: selected.departmentId,
+        departmentCode: current.departmentCode,
         status: newStatus,
       }),
     );
     setSaving(false);
-    if (changeDepartmentStatus.fulfilled.match(result)) setStatusOpen(false);
+    if (changeDepartmentStatus.fulfilled.match(result)) {
+      setStatusOpen(false);
+      dispatch(
+        addToast({
+          type: "success",
+          message: `Department ${newStatus === "active" ? "activated" : "deactivated"}.`,
+        }),
+      );
+    } else setFormError(explain(result.payload, "status"));
   }
+
   function openHod(dept) {
     setSelected(dept);
-    setHodUserId(dept.hodUserId || "");
-    dispatch(clearError());
+    setHodChoice("");
+    setFormError(null);
     setHodOpen(true);
   }
+
   async function handleHodSave() {
-    if (!selected) return;
-    setSaving(true);
-    let result;
-    if (!selected.hodUserId && hodUserId) {
-      result = await dispatch(
-        assignHod({ departmentId: selected.departmentId, hodUserId }),
-      );
-    } else if (
-      selected.hodUserId &&
-      hodUserId &&
-      hodUserId !== selected.hodUserId
-    ) {
-      result = await dispatch(
-        changeHod({ departmentId: selected.departmentId, hodUserId }),
-      );
-    } else if (selected.hodUserId && !hodUserId) {
-      result = await dispatch(
-        removeHod({ departmentId: selected.departmentId }),
-      );
-    } else {
-      setHodOpen(false);
-      setSaving(false);
+    const hasHod = !!current.hodName;
+    const user = hodUsers.find((u) => u.institutionalId === hodChoice);
+    if (!hasHod && !user) {
+      setFormError("Select a person to assign.");
       return;
     }
-    setSaving(false);
-    if (
-      assignHod.fulfilled.match(result) ||
-      changeHod.fulfilled.match(result) ||
-      removeHod.fulfilled.match(result)
-    )
-      setHodOpen(false);
-  }
-  function HodCell({ dept }) {
-    if (!dept.hodUserId)
-      return (
-        <span className="f-sans text-xs" style={{ color: C.amber }}>
-          Not assigned
-        </span>
+    setSaving(true);
+    setFormError(null);
+    let result;
+    let message;
+    if (hasHod && !user) {
+      result = await dispatch(
+        removeHod({
+          departmentCode: current.departmentCode,
+          departmentName: current.name,
+          name: current.hodName,
+        }),
       );
-    return (
-      <div>
-        <div className="f-sans text-xs font-medium">{dept.hodName}</div>
-        <div className="f-mono text-xs" style={{ color: C.inkSoft }}>
-          {dept.hodUserId}
-        </div>
-      </div>
-    );
+      message = "Head of department removed.";
+    } else if (hasHod) {
+      result = await dispatch(
+        changeHod({
+          departmentCode: current.departmentCode,
+          departmentName: current.name,
+          institutionalId: user.institutionalId,
+          name: user.name,
+        }),
+      );
+      message = "Head of department changed.";
+    } else {
+      result = await dispatch(
+        assignHod({
+          departmentCode: current.departmentCode,
+          departmentName: current.name,
+          institutionalId: user.institutionalId,
+          name: user.name,
+        }),
+      );
+      message = "Head of department assigned.";
+    }
+    setSaving(false);
+    if (result.meta.requestStatus === "fulfilled") {
+      setHodOpen(false);
+      dispatch(addToast({ type: "success", message }));
+    } else setFormError(explain(result.payload, "hod", { user }));
   }
+
   const columns = [
     {
       key: "departmentCode",
@@ -394,10 +546,17 @@ export function DepartmentsPage() {
       ),
     },
     {
-      key: "_hod",
+      key: "hodName",
       label: "Head of Department",
-      width: "1.4fr",
-      render: (_, row) => <HodCell dept={row} />,
+      width: "1.2fr",
+      render: (v) =>
+        v ? (
+          <span className="f-sans text-xs font-medium">{v}</span>
+        ) : (
+          <span className="f-sans text-xs" style={{ color: C.amber }}>
+            Not assigned
+          </span>
+        ),
     },
     {
       key: "status",
@@ -408,16 +567,18 @@ export function DepartmentsPage() {
     {
       key: "_actions",
       label: "",
-      width: "220px",
+      width: "250px",
       render: (_, row) =>
         can("department.update") ? (
           <div className="flex gap-2 flex-wrap">
             <Button size="sm" variant="ghost" onClick={() => openEdit(row)}>
               Edit
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => openHod(row)}>
-              {row.hodUserId ? "Change HOD" : "Assign HOD"}
-            </Button>
+            {canManageHod && row.status === "active" && (
+              <Button size="sm" variant="ghost" onClick={() => openHod(row)}>
+                {row.hodName ? "Change HOD" : "Assign HOD"}
+              </Button>
+            )}
             <Button size="sm" variant="ghost" onClick={() => openStatus(row)}>
               {row.status === "active" ? "Deactivate" : "Activate"}
             </Button>
@@ -425,11 +586,12 @@ export function DepartmentsPage() {
         ) : null,
     },
   ];
+
   if (fetchStatus === "idle" || fetchStatus === "loading") {
     return (
       <div>
         <PageHeader title="Departments" subtitle="Loading departments…" />
-        <LoadingSkeleton columns="100px 1.4fr 1.4fr 100px 220px" rows={5} />
+        <LoadingSkeleton columns="100px 1.4fr 1.2fr 100px 250px" rows={5} />
       </div>
     );
   }
@@ -444,11 +606,14 @@ export function DepartmentsPage() {
       </div>
     );
   }
+
+  const hasHod = !!current?.hodName;
+
   return (
     <div>
       <PageHeader
         title="Departments"
-        subtitle="Academic departments, HOD assignments and subject links"
+        subtitle="Academic departments, heads of department and subject links"
         action={
           can("department.create") && (
             <Button variant="primary" onClick={openCreate}>
@@ -457,6 +622,7 @@ export function DepartmentsPage() {
           )
         }
       />
+
       <div className="mb-4">
         <FilterChips
           options={STATUS_FILTERS}
@@ -467,6 +633,7 @@ export function DepartmentsPage() {
           }}
         />
       </div>
+
       {paginated.length === 0 ? (
         <EmptyState
           title="No departments found"
@@ -478,7 +645,7 @@ export function DepartmentsPage() {
         <>
           <LedgerTable
             columns={columns}
-            rows={paginated.map((d) => ({ ...d, id: d.departmentId }))}
+            rows={paginated.map((d) => ({ ...d, id: d.departmentCode }))}
           />
           <Pagination
             page={page}
@@ -491,19 +658,19 @@ export function DepartmentsPage() {
       )}
       <Modal
         open={detailOpen}
-        title={selected?.name || "Department"}
+        title={current?.name || "Department"}
         onClose={() => setDetailOpen(false)}
         width={540}
       >
-        {selected && (
+        {current && (
           <>
             <FormSection title="Department information">
               {[
-                { label: "Department name", value: selected.name, mono: false },
-                { label: "Code", value: selected.departmentCode, mono: true },
+                { label: "Department name", value: current.name, mono: false },
+                { label: "Code", value: current.departmentCode, mono: true },
                 {
-                  label: "HOD",
-                  value: selected.hodName || "Not assigned",
+                  label: "Head of department",
+                  value: current.hodName || "Not assigned",
                   mono: false,
                 },
               ].map((row) => (
@@ -527,10 +694,10 @@ export function DepartmentsPage() {
                 <span className="f-sans text-xs" style={{ color: C.inkSoft }}>
                   Status
                 </span>
-                <StatusChip status={selected.status} />
+                <StatusChip status={current.status} />
               </div>
             </FormSection>
-            <DepartmentSubjectsSection departmentId={selected.departmentId} />
+            <DepartmentSubjectsSection department={current} />
           </>
         )}
       </Modal>
@@ -539,6 +706,7 @@ export function DepartmentsPage() {
         title="Create department"
         onClose={() => setCreateOpen(false)}
       >
+        {formError && <Banner>{formError}</Banner>}
         <FormSection title="Department details">
           <Input
             label="Department name"
@@ -558,19 +726,13 @@ export function DepartmentsPage() {
               }))
             }
             error={formErrors.departmentCode}
-            hint="Short uppercase identifier"
+            hint="2–6 uppercase letters or digits. It cannot be changed later."
           />
         </FormSection>
-        <div
-          className="f-sans text-xs px-3 py-2.5 mb-4"
-          style={{
-            background: C.paperDeep,
-            color: C.inkSoft,
-            borderLeft: `3px solid ${C.line}`,
-          }}
-        >
-          HOD and subjects can be assigned after the department is created.
-        </div>
+        <Note>
+          The head of department and subjects can be added once the department
+          exists.
+        </Note>
         <div
           className="flex justify-end gap-3 pt-4"
           style={{ borderTop: `1px solid ${C.line}` }}
@@ -583,11 +745,13 @@ export function DepartmentsPage() {
           </Button>
         </div>
       </Modal>
+
       <Modal
         open={editOpen}
         title="Edit department"
         onClose={() => setEditOpen(false)}
       >
+        {formError && <Banner>{formError}</Banner>}
         <FormSection title="Department details">
           <Input
             label="Department name"
@@ -598,25 +762,13 @@ export function DepartmentsPage() {
           <Input
             label="Department code"
             value={form.departmentCode}
-            onChange={(e) =>
-              setForm((f) => ({
-                ...f,
-                departmentCode: e.target.value.toUpperCase(),
-              }))
-            }
-            error={formErrors.departmentCode}
+            disabled
+            hint="The code identifies the department and cannot be changed."
           />
         </FormSection>
-        <div
-          className="f-sans text-xs px-3 py-2.5 mb-4"
-          style={{
-            background: C.paperDeep,
-            color: C.inkSoft,
-            borderLeft: `3px solid ${C.line}`,
-          }}
-        >
-          To change HOD or subjects, use their dedicated actions.
-        </div>
+        <Note>
+          To change the head of department or subjects, use their own actions.
+        </Note>
         <div
           className="flex justify-end gap-3 pt-4"
           style={{ borderTop: `1px solid ${C.line}` }}
@@ -631,12 +783,15 @@ export function DepartmentsPage() {
       </Modal>
       <Modal
         open={hodOpen}
-        title={selected?.hodUserId ? "Change HOD" : "Assign HOD"}
+        title={
+          hasHod ? "Change head of department" : "Assign head of department"
+        }
         onClose={() => setHodOpen(false)}
-        width={420}
+        width={440}
       >
-        {selected && (
+        {current && (
           <>
+            {formError && <Banner>{formError}</Banner>}
             <div
               className="mb-5 p-3"
               style={{ background: C.paperDeep, border: `1px solid ${C.line}` }}
@@ -644,48 +799,43 @@ export function DepartmentsPage() {
               <div className="f-sans text-xs mb-1" style={{ color: C.inkSoft }}>
                 Department
               </div>
-              <div className="f-sans text-sm font-medium">{selected.name}</div>
+              <div className="f-sans text-sm font-medium">{current.name}</div>
               <div className="f-sans text-xs mt-2" style={{ color: C.inkSoft }}>
-                Current HOD
+                Current head
               </div>
               <div
                 className="f-sans text-sm mt-0.5"
-                style={{ color: selected.hodUserId ? C.ink : C.amber }}
+                style={{ color: hasHod ? C.ink : C.amber }}
               >
-                {selected.hodName || "Not assigned"}
+                {current.hodName || "Not assigned"}
               </div>
             </div>
             <FormSection>
               <Select
                 label={
-                  selected.hodUserId ? "Select new HOD" : "Select HOD to assign"
+                  hasHod ? "Select the new head" : "Select the head to assign"
                 }
-                value={hodUserId}
-                onChange={(e) => setHodUserId(e.target.value)}
+                value={hodChoice}
+                onChange={(e) => setHodChoice(e.target.value)}
                 options={hodUsers.map((u) => ({
-                  value: u.userId,
+                  value: u.institutionalId,
                   label: `${u.name} · ${u.institutionalId}`,
                 }))}
-                hint="Only users with the HOD role are listed"
+                hint={
+                  hodUsersStatus === "failed"
+                    ? "Could not load users with the HOD role. Close and try again."
+                    : hodUsers.length === 0 && hodUsersStatus === "succeeded"
+                      ? "No active user has the HOD role yet. Create one on the Users page first."
+                      : "Only active users with the HOD role are listed"
+                }
               />
             </FormSection>
-            {selected.hodUserId && (
+            {hasHod && (
               <div className="mt-2 mb-4">
-                <button
-                  onClick={() => setHodUserId("")}
-                  className="f-sans text-xs"
-                  style={{
-                    color: hodUserId === "" ? C.oxblood : C.inkSoft,
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    textDecoration: hodUserId === "" ? "underline" : "none",
-                  }}
-                >
-                  {hodUserId === ""
-                    ? "✓ Will remove current HOD"
-                    : "Remove current HOD instead"}
-                </button>
+                <span className="f-sans text-xs" style={{ color: C.inkSoft }}>
+                  Leave the selection empty and save to remove the current head
+                  instead.
+                </span>
               </div>
             )}
             <div
@@ -696,19 +846,17 @@ export function DepartmentsPage() {
                 Cancel
               </Button>
               <Button
-                variant={
-                  hodUserId === "" && selected.hodUserId ? "danger" : "primary"
-                }
+                variant={hasHod && !hodChoice ? "danger" : "primary"}
                 onClick={handleHodSave}
                 disabled={saving}
               >
                 {saving
                   ? "Saving…"
-                  : hodUserId === "" && selected.hodUserId
-                    ? "Remove HOD"
-                    : selected.hodUserId
-                      ? "Change HOD"
-                      : "Assign HOD"}
+                  : hasHod && !hodChoice
+                    ? "Remove head"
+                    : hasHod
+                      ? "Change head"
+                      : "Assign head"}
               </Button>
             </div>
           </>
@@ -717,22 +865,23 @@ export function DepartmentsPage() {
       <Modal
         open={statusOpen}
         title={
-          selected?.status === "active"
+          current?.status === "active"
             ? "Deactivate department"
             : "Activate department"
         }
         onClose={() => setStatusOpen(false)}
-        width={400}
+        width={420}
       >
-        {selected && (
+        {current && (
           <>
+            {formError && <Banner>{formError}</Banner>}
             <div
               className="f-sans text-sm mb-6"
               style={{ color: C.inkSoft, lineHeight: 1.6 }}
             >
-              {selected.status === "active"
-                ? `Deactivating "${selected.name}" will make it unavailable across the system. Continue?`
-                : `Reactivating "${selected.name}" will restore its availability. Continue?`}
+              {current.status === "active"
+                ? `Deactivating "${current.name}" will make it unavailable across the system. Continue?`
+                : `Reactivating "${current.name}" will restore its availability. Continue?`}
             </div>
             <div
               className="flex justify-end gap-3 pt-4"
@@ -742,13 +891,13 @@ export function DepartmentsPage() {
                 Cancel
               </Button>
               <Button
-                variant={selected.status === "active" ? "danger" : "primary"}
+                variant={current.status === "active" ? "danger" : "primary"}
                 onClick={handleStatusChange}
                 disabled={saving}
               >
                 {saving
                   ? "Saving…"
-                  : selected.status === "active"
+                  : current.status === "active"
                     ? "Yes, deactivate"
                     : "Yes, activate"}
               </Button>
