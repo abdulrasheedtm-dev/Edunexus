@@ -33,7 +33,6 @@ export function NavRail({
         <div className="h-px w-full mt-3" style={{ background: C.brass }} />
       </div>
 
-      {/* Nav items */}
       <nav className="flex flex-col gap-0.5">
         {navItems.map((item) => (
           <button

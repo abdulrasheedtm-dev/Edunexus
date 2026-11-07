@@ -1,14 +1,17 @@
 {
-  "name": "server",
+  "name": "edunexus-server",
   "version": "1.0.0",
-  "description": "",
-  "license": "ISC",
-  "author": "",
+  "description": "EduNexus API: multi-tenant institute management with scoped RBAC, rotating refresh sessions, and real-time notices",
+  "license": "UNLICENSED",
+  "private": true,
+  "author": "T.M.Abdul Rasheed",
   "type": "commonjs",
   "main": "app.js",
+  "engines": {"node": ">=20.19"},
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "nodemon app"
+    "test": "node --test",
+    "start": "node app",
+    "dev": "nodemon app"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -19,11 +22,12 @@
     "express-validator": "^7.3.2",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.9.1",
-    "multer": "^2.2.0",
     "nanoid": "^6.0.2",
-    "nodemon": "^3.1.14",
     "redis": "^6.2.1",
     "socket.io": "^4.8.4",
     "ua-parser-js": "^2.0.10"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
   }
 }

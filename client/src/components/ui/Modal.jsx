@@ -40,7 +40,6 @@ export function Modal({ open, title, onClose, children, width = 480 }) {
             ×
           </button>
         </div>
-        {/* Body */}
         <div className="px-5 py-5">{children}</div>
       </div>
     </div>

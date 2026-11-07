@@ -14,6 +14,7 @@ import {
 import { AppLayout } from "../src/components/layouts/AppLayout";
 import { LoginPage } from "../pages/auth/LoginPage";
 import { PasswordChangePage } from "../pages/auth/PasswordChangePage";
+import { OnboardingPage } from "../pages/onboarding/OnboardingPage";
 import { DashboardPage } from "../pages/dashboard/DashboardPage";
 import { InstitutionPage } from "../pages/institution/InstitutionPage";
 import { UsersPage } from "../pages/users/UsersPage";
@@ -57,6 +58,7 @@ export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/onboarding" element={<OnboardingPage />} />
         <Route element={<GuestGuard />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/change-password" element={<PasswordChangePage />} />
