@@ -379,22 +379,22 @@ erDiagram
     INSTITUTION ||--o{ STUDENT : enrolls
     INSTITUTION ||--o{ NOTICE : publishes
     INSTITUTION ||--o{ AUDIT_EVENT : records
-    DEPARTMENT ||--o{ CLASS : contains
-    ACADEMIC_YEAR ||--o{ CLASS : scopes
+    DEPARTMENT ||--o{ "CLASS" : contains
+    ACADEMIC_YEAR ||--o{ "CLASS" : scopes
     DEPARTMENT }o--o{ SUBJECT : offers
     USER |o--o| DEPARTMENT : heads
     USER ||--o| TEACHER : profile
     USER ||--o{ TEACHER_ASSIGNMENT : assigned
-    CLASS ||--o{ TEACHER_ASSIGNMENT : taught
+    "CLASS" ||--o{ TEACHER_ASSIGNMENT : taught
     SUBJECT ||--o{ TEACHER_ASSIGNMENT : taught
     STUDENT ||--o{ STUDENT_ENROLLMENT : has
-    CLASS ||--o{ STUDENT_ENROLLMENT : holds
-    CLASS ||--o{ ASSESSMENT : has
+    "CLASS" ||--o{ STUDENT_ENROLLMENT : holds
+    "CLASS" ||--o{ ASSESSMENT : has
     SUBJECT ||--o{ ASSESSMENT : covers
     ASSESSMENT ||--o{ MARK : yields
     STUDENT ||--o{ MARK : earns
     STUDENT ||--o{ ATTENDANCE : has
-    CLASS ||--o{ FEE_STRUCTURE : defines
+    "CLASS" ||--o{ FEE_STRUCTURE : defines
     FEE_STRUCTURE ||--o{ STUDENT_FEE : applies
     STUDENT ||--o{ STUDENT_FEE : owes
     STUDENT_FEE ||--o{ PAYMENT : settled_by
