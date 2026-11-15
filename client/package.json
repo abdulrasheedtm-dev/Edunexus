@@ -1,6 +1,9 @@
 {
-  "name": "smart-campus-platform-frontend",
+  "name": "EduNexus-frontend",
+  "description": "EduNexus Frontend: multi-tenant institute management with scoped RBAC, rotating refresh sessions, and real-time notices",
+  "license": "UNLICENSED",
   "private": true,
+  "author": "T.M.Abdul Rasheed",
   "version": "0.0.0",
   "type": "module",
   "scripts": {
