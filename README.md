@@ -20,7 +20,7 @@
 | **Data**       | 21 Mongoose models with database-enforced uniqueness rules                                        |
 | **Security**   | Rotating refresh sessions, scoped RBAC, tenant isolation, layered rate limits, server-owned audit |
 | **Verified**   | 60+ checks against a real MongoDB replica set and Redis, with two live institutions               |
-| **Demo video** | YOUR_VIDEO_LINK                                                                                   |
+| **Demo video** | Watch the 3-minute EduNexus walkthrough (turn on CC for subtitles) https://youtu.be/QBcHen8jhAs   |
 
 **Jump to:** [Why it exists](#why-this-project-exists) · [Highlights](#highlights) · [Architecture](#architecture) · [Run it](#getting-started) · [Security](#security-model) · [Verification](#verification) · [Design decisions](#why-we-did-it-this-way) · [Limitations](#known-limitations-of-v1)
 
