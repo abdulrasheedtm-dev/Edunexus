@@ -556,5 +556,4 @@ Role changes are where privilege escalation hides: who may promote whom, and wha
 
 T.M. Abdul Rasheed : backend-focused software engineer.
 
-GitHub: [
-T.M.Abdul Rasheed](https://github.com/abdulrasheedtm-dev) · Email: abdulrasheedtm.dev@gmail.com
+GitHub: [T.M.Abdul Rasheed](https://github.com/abdulrasheedtm-dev) · Email: abdulrasheedtm.dev@gmail.com
